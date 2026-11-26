@@ -113,6 +113,7 @@ class MigrationTests(unittest.TestCase):
         import winreg
         context = MagicMock()
         with patch.object(migration,'win32serviceutil_status',return_value=4), \
+             patch.object(migration,'installation_committed',return_value=True), \
              patch.object(winreg,'QueryInfoKey',return_value=(0,0,0)), \
              patch.object(winreg,'OpenKey',return_value=context), \
              patch.object(winreg,'QueryValueEx',side_effect=[(str(self.legacy),1),('"'+str(self.legacy/'STI_Agente.exe')+'"',1)]), \
@@ -122,6 +123,7 @@ class MigrationTests(unittest.TestCase):
             remove.assert_called_once()
             self.assertFalse(read_json(paths.data_dir()/'migration.json')['pending'])
         with patch.object(migration,'win32serviceutil_status',return_value=1), \
+             patch.object(migration,'installation_committed',return_value=True), \
              patch.object(winreg,'OpenKey') as registry:
             migration.commit_migration(str(self.legacy),'S-1-5-21-1000')
             registry.assert_not_called()
@@ -129,6 +131,7 @@ class MigrationTests(unittest.TestCase):
     def test_another_installation_path_is_not_modified(self):
         import winreg
         with patch.object(migration,'win32serviceutil_status',return_value=4), \
+             patch.object(migration,'installation_committed',return_value=True), \
              patch.object(winreg,'QueryInfoKey',return_value=(0,0,0)), \
              patch.object(winreg,'OpenKey',return_value=MagicMock()), \
              patch.object(winreg,'QueryValueEx',return_value=(str(self.root/'other'),1)), \
@@ -136,6 +139,57 @@ class MigrationTests(unittest.TestCase):
             migration.commit_migration(str(self.legacy),'S-1-5-21-1000')
             remove.assert_not_called()
             processes.assert_not_called()
+
+    def test_cleanup_never_touches_legacy_before_msi_transaction_finishes(self):
+        import winreg
+        with patch.object(migration,'installation_committed',return_value=False), \
+             patch.object(winreg,'OpenKey') as registry, patch('psutil.process_iter') as processes:
+            migration.commit_migration(str(self.legacy),'S-1-5-21-1000')
+            registry.assert_not_called()
+            processes.assert_not_called()
+
+    def test_commit_check_is_nonblocking_and_requires_current_machine_product(self):
+        import win32service
+        import win32serviceutil
+        from sti.comum.versao import AGENT_VERSION
+        from sti.comum.msi import product_code
+        with patch.object(win32serviceutil,'QueryServiceStatus',return_value=(16,4,4,0,0,0,0)), \
+             patch('sti.agente.msi.installation') as installed:
+            self.assertFalse(migration.installation_committed())
+            installed.assert_not_called()
+        with patch.object(win32serviceutil,'QueryServiceStatus',return_value=(16,4,0,0,0,0,0)), \
+             patch('sti.agente.msi.installation',return_value={'Mode':'service','ProductCode':product_code(AGENT_VERSION)}) as installed:
+            self.assertTrue(migration.installation_committed())
+            installed.return_value={'Mode':'service','ProductCode':product_code('3.5.1')}
+            self.assertFalse(migration.installation_committed())
+            installed.side_effect=ValueError('Produto MSI ainda não registrado')
+            self.assertFalse(migration.installation_committed())
+
+    def test_temporary_cleanup_error_keeps_migration_pending_without_breaking_worker(self):
+        paths.data_dir().mkdir(parents=True)
+        record={'legacy_root':str(self.legacy),'user_sid':'S-1-5-21-1000','pending':True}
+        atomic_json(paths.data_dir()/'migration.json',record)
+        with patch.object(migration,'commit_migration',side_effect=OSError('Perfil indisponível')):
+            migration.retry_migration()
+        self.assertEqual(read_json(paths.data_dir()/'migration.json'),record)
+        with patch.object(migration,'commit_migration') as migrate:
+            migration.retry_migration()
+            migrate.assert_called_once_with(str(self.legacy),'S-1-5-21-1000')
+
+    def test_old_process_permission_error_keeps_cleanup_pending(self):
+        import winreg
+        import psutil
+        process=Mock(pid=12345,info={'exe':str(self.legacy/'STI_Agente.exe')})
+        process.terminate.side_effect=psutil.AccessDenied(12345)
+        paths.data_dir().mkdir(parents=True)
+        with patch.object(migration,'win32serviceutil_status',return_value=4), \
+             patch.object(migration,'installation_committed',return_value=True), \
+             patch.object(winreg,'QueryInfoKey',return_value=(0,0,0)), \
+             patch.object(winreg,'OpenKey',return_value=MagicMock()), \
+             patch.object(winreg,'QueryValueEx',side_effect=[(str(self.legacy),1),('"'+str(self.legacy/'STI_Agente.exe')+'"',1)]), \
+             patch.object(winreg,'DeleteValue'), patch('psutil.process_iter',return_value=[process]):
+            migration.commit_migration(str(self.legacy),'S-1-5-21-1000')
+        self.assertTrue(read_json(paths.data_dir()/'migration.json')['pending'])
 
 
 @unittest.skipUnless(sys.platform == 'win32', 'Serviço Windows')

@@ -1,6 +1,8 @@
-# STI Command Center — V3.5.3
+# STI Command Center — V3.5.5
 
 Monitoramento e gerenciamento de máquinas Windows, com servidor Flask/Waitress, banco SQLite e agente para os computadores dos usuários.
+
+A [especificação técnica completa em SPEC.md](SPEC.md) registra arquitetura, organização dos arquivos, contratos, instalação, build, atualizações, testes e o estado da entrega 3.5.5.
 
 A rede padrão foi preservada: **10.2.116.0/22**, com os segmentos **116, 117, 118 e 119** no painel. O endereço padrão do servidor nos agentes continua **10.2.116.121:5000**.
 
@@ -145,9 +147,9 @@ O agente pode rodar a partir de `agente.py` com as dependências instaladas, ou 
 .\.venv\Scripts\python.exe agente.py
 ```
 
-Para distribuir, use **`dist/releases/3.5.3/STI_Agente_3.5.3.msi`**, acompanhado do **`agent-config.json`** preparado para o seu servidor. Não é necessário instalar Python nas estações.
+Para distribuir, use **`dist/releases/3.5.5/STI_Agente_3.5.5.msi`**, acompanhado do **`agent-config.json`** preparado para o seu servidor. Não é necessário instalar Python nas estações.
 
-O MSI 3.5.3 instala o executável em **`%ProgramFiles%\STI\AgentService`** e registra **STIAgente / STI Agente de Monitoramento**, executado como LocalSystem. Inicia automaticamente com o Windows, antes do login, e continua após logoff. Configuração, identidade, diário de comandos, atualizações e logs ficam em **`%ProgramData%\STIService`**, com acesso restrito a SYSTEM e Administradores. A instalação inicial exige autorização administrativa; não precisa da senha do usuário para funcionar.
+O MSI 3.5.5 instala o executável em **`%ProgramFiles%\STI\AgentService`** e registra **STIAgente / STI Agente de Monitoramento**, executado como LocalSystem. Inicia automaticamente com o Windows, antes do login, e continua após logoff. Configuração, identidade, diário de comandos, atualizações e logs ficam em **`%ProgramData%\STIService`**, com acesso restrito a SYSTEM e Administradores. A instalação inicial exige autorização administrativa; não precisa da senha do usuário para funcionar.
 
 Para migrar de 3.5.0/3.5.1, inicie o MSI na sessão do usuário da instalação anterior e autorize a elevação. Confira a pasta anterior mostrada pelo instalador (normalmente `%LOCALAPPDATA%\STI\Agent`). O MSI copia a configuração e o UUID para a pasta protegida; não executa o binário antigo como administrador. Na falta da identidade anterior, a migração falha em vez de criar outro cadastro silenciosamente. Preserve `%ProgramData%\STI` e `%LOCALAPPDATA%\STI` até confirmar a migração. O mesmo cadastro no servidor mantém setor, sala e responsável.
 
@@ -157,10 +159,16 @@ Na instalação nova, deixe a pasta de migração vazia e informe `agent-config.
 
 A 3.5.3 corrige o tratamento de pastas antigas terminadas em barra no MSI. Se o JSON anterior foi apagado, o instalador procura `agent-config.json` ao lado do MSI. Se apagou toda a instalação, confira o cadastro em **Aplicativos instalados** e desinstale/repare pelo Windows; apagar a pasta não remove o produto MSI. Para uma instalação nova, deixe a migração vazia, preservando qualquer `identity.db` restante. Não reutilize a release 3.5.2 com outro conteúdo. O servidor precisa aceitar o protocolo 3 antes da importação.
 
+A 3.5.4 instala também as bibliotecas do agente em `_internal`, dentro da pasta protegida do programa. O serviço carrega o runtime instalado sem extrair bibliotecas para uma pasta temporária a cada execução. O MSI inclui todos esses arquivos; não copie nem execute apenas o EXE isolado. O build executa `--msi-self-test` no executável empacotado para verificar módulos nativos e chave pública antes de gerar a release; esse teste não instala serviço nem envia dados. Os avisos 1721/1722 mostram a etapa, o programa e o caminho do log do Windows Installer. Uma falha real na estação ainda exige examinar esse log.
+
+Se o servidor mudou para `10.2.116.209`, atualize `STI_SERVER_IP` no JSON usado pelo agente, mantendo a porta `5000` e o token. Configurações existentes do serviço têm prioridade: uma atualização de versão não modifica automaticamente o endereço do servidor. A porta SSH de deploy continua definida fora do agente, no alias `agente-sti`.
+
+A 3.5.5 remove a ação `CommitMigration`, identificada no erro 1721 durante o final da instalação. A limpeza passa a ser executada pelo serviço, sem iniciar outro EXE no commit do MSI. Antes de remover o startup antigo, o serviço consulta o estado do Windows Installer e exige o registro MSI por máquina da versão atual, além do serviço em execução. Se o instalador estiver ocupado, o perfil não estiver disponível ou o processo antigo não puder ser encerrado, a limpeza permanece pendente e o monitoramento continua. A instalação não precisa da execução externa que falhou na 3.5.4. Consulte o [estado de execução do Windows Installer documentado pela Microsoft](https://learn.microsoft.com/en-us/windows/win32/msi/-msiexecute-mutex).
+
 Para instalação silenciosa, execute em terminal administrativo com o JSON ao lado do MSI:
 
 ```powershell
-msiexec.exe /i ".\STI_Agente_3.5.3.msi" /qn /norestart /l*v ".\instalacao-sti.log"
+msiexec.exe /i ".\STI_Agente_3.5.5.msi" /qn /norestart /l*v ".\instalacao-sti.log"
 ```
 
 Também é possível informar `STI_CONFIGFILE="C:\caminho\agent-config.json"` e, para migração, `STI_LEGACYDIR="C:\Users\usuario\AppData\Local\STI\Agent"`. Nunca passe o token como argumento. `STI_STARTUP` não se aplica ao serviço. O código 0 indica sucesso; 3010 indica reinicialização pendente. O MSI não força reinício. Confira a comunicação no painel; instalar arquivos não comprova que o Endpoint permitiu executá-los.
@@ -224,13 +232,13 @@ O build gera:
 
 | Arquivo | Uso |
 | --- | --- |
-| `dist/STI_Agente.exe` | Executável portátil; não habilita atualização automática sem instalação. |
-| `dist/releases/3.5.3/STI_Agente_3.5.3.msi` | Instalação inicial nas estações, sem Python. |
-| `dist/releases/3.5.3/STI_Release_3.5.3.sti` | Pacote assinado para importar no painel STI. |
-| `dist/releases/3.5.3/manifest.json` | Versão, notas, hashes e assinatura. |
+| `dist/STI_Agente/` | Pasta do build com EXE e `_internal`; mantenha os arquivos juntos e distribua o MSI para instalar o serviço. |
+| `dist/releases/3.5.5/STI_Agente_3.5.5.msi` | Instalação inicial nas estações, sem Python. |
+| `dist/releases/3.5.5/STI_Release_3.5.5.sti` | Pacote assinado para importar no painel STI. |
+| `dist/releases/3.5.5/manifest.json` | Versão, notas, hashes e assinatura. |
 
 
-O executável mantém o nome `STI_Agente.exe` entre versões; a versão é definida em `sti/comum/versao.py`. Para gerar a próxima correção, por exemplo `3.5.4`:
+O executável mantém o nome `STI_Agente.exe` entre versões; a versão é definida em `sti/comum/versao.py`. Para gerar a próxima correção, por exemplo `3.5.6`:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts/gerar_release.py --bump patch --notes "Descrição das correções desta versão."
@@ -259,7 +267,7 @@ Referência: [SignTool e verificação Authenticode na documentação da Microso
 A lista mantém somente as **duas versões de maior número**. Após publicar outra release, o servidor remove os pacotes antigos do disco. A versão liberada na política atual e os alvos com download, instalação ou reinicialização pendente informados na última hora são preservados; a limpeza é repetida nas próximas publicações e ao liberar ou suspender uma distribuição. Os manifestos pequenos continuam no banco para impedir reutilizar uma versão com conteúdo diferente. Essa retenção vale para o servidor STI, sem alterar releases no GitHub nem arquivos locais em `dist/`.
 
 1. Atualize primeiro o servidor, instale as dependências atualizadas (`pip install -r requirements.txt`) e reinicie-o. O upload usa Flask 3.1; a migração do banco é aditiva.
-2. Entre no painel e abra **Atualizações**. Importe `STI_Release_3.5.3.sti`; importar não inicia a distribuição.
+2. Entre no painel e abra **Atualizações**. Importe `STI_Release_3.5.5.sti`; importar não inicia a distribuição.
 3. Baixe o instalador pela lista de versões ou use o arquivo local e instale uma vez nas estações com agente antigo. Máquinas descobertas apenas por ping não podem receber instalação remota por este mecanismo.
 4. Nas próximas releases, selecione a versão e comece com **Grupo piloto**, escolhendo equipamentos pelo ID permanente. Depois de conferir o resultado, libere para **Todos os agentes**.
 5. Opcionalmente, defina início e fim da janela de horário. O painel mostra o horário do servidor; uma janela como `22:00–06:00` atravessa a meia-noite. Sem janela, a oferta pode ocorrer a qualquer horário.

@@ -15,6 +15,15 @@ from sti.comum.releases import atomic_json, read_json
 
 
 class MsiTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == 'win32', 'Runtime Windows')
+    def test_package_self_test_does_not_install_or_collect_data(self):
+        with patch('sti.agente.migracao_servico.configure_service') as configure, \
+             patch('sti.agente.servico.run') as run, patch('subprocess.Popen') as launch:
+            self.assertEqual(msi.entry(['--msi-self-test']),0)
+            configure.assert_not_called()
+            run.assert_not_called()
+            launch.assert_not_called()
+
     def test_product_identity_changes_only_with_version_and_limits_are_enforced(self):
         self.assertEqual(product_code('3.5.0'), product_code('3.5.0'))
         self.assertNotEqual(product_code('3.5.0'), product_code('3.5.1'))
@@ -83,6 +92,7 @@ class MsiTests(unittest.TestCase):
             self.assertLess(actions['InstallServices'], actions['ConfigureRecovery'])
             self.assertLess(actions['ConfigureRecovery'], actions['StartServices'])
             self.assertLess(actions['RemoveExistingProducts'], actions['InstallFinalize'])
+            self.assertNotIn('CommitMigration', actions)
             view.Close()
             view = db.OpenView('SELECT `Name`,`ServiceType`,`StartType`,`Arguments` FROM `ServiceInstall`')
             view.Execute(None)
@@ -104,6 +114,8 @@ class MsiTests(unittest.TestCase):
             while record := view.Fetch():
                 targets[record.GetString(1)] = record.GetString(2)
             view.Close()
+            self.assertNotIn('CommitMigration', targets)
+            self.assertFalse(any('--msi-service-migrate' in target for target in targets.values()))
             # Usa o parser real do Python/Windows, como o executável congelado,
             # em vez de testar apenas o texto da tabela MSI.
             prefix = subprocess.list2cmdline([sys.executable, '-c', 'import json,sys; print(json.dumps(sys.argv[1:]))'])
@@ -111,7 +123,7 @@ class MsiTests(unittest.TestCase):
                 properties = {'INSTALLDIR':'C:\\Program Files\\STI\\AgentService\\',
                               'STI_CONFIGFILE':'', 'OriginalDatabase':'C:\\Downloads\\Meu MSI\\agent.msi',
                               'STI_LEGACYDIR':legacy, 'STI_USERSID':'S-1-5-21-1000'}
-                for action, expected in [('ConfigureService',6),('CommitMigration',3)]:
+                for action, expected in [('ConfigureService',6)]:
                     with self.subTest(action=action,legacy=legacy):
                         command = targets[action]
                         for name, value in properties.items():
@@ -128,3 +140,44 @@ class MsiTests(unittest.TestCase):
                             invoked = configure if action == 'ConfigureService' else migrate
                             self.assertEqual(invoked.call_args.args[-2] if action == 'ConfigureService' else invoked.call_args.args[0],decoded)
             del view, db
+
+    @unittest.skipUnless(sys.platform == 'win32' and sys.version_info[:2] == (3, 12), 'Autor MSI Windows/Python 3.12')
+    def test_msi_contains_all_runtime_files_and_correct_directories(self):
+        import msilib
+        from scripts.msi import build_msi, payload_files
+        with tempfile.TemporaryDirectory(dir=WORK) as folder:
+            root = Path(folder)/'payload'
+            (root/'_internal/sti/comum').mkdir(parents=True)
+            files = {'STI_Agente.exe':b'agent','_internal/python312.dll':b'runtime',
+                     '_internal/base_library.zip':b'library','_internal/sti/comum/release-public-key.pem':b'key'}
+            for name, content in files.items():
+                (root/name).write_bytes(content)
+            path = build_msi(root/'STI_Agente.exe',Path(folder)/'runtime.msi','3.5.4',payload_root=root)
+            msi.verify_package(path,'3.5.4')
+            db = msilib.OpenDatabase(str(path),msilib.MSIDBOPEN_READONLY)
+            view = db.OpenView('SELECT `Directory`,`Directory_Parent`,`DefaultDir` FROM `Directory`')
+            view.Execute(None)
+            directories = {}
+            while record := view.Fetch():
+                directories[record.GetString(1)] = (record.GetString(2),record.GetString(3).split('|')[-1])
+            view.Close()
+            view = db.OpenView('SELECT `FileName`,`FileSize`,`Directory_` FROM `File`,`Component` WHERE `File`.`Component_`=`Component`.`Component`')
+            view.Execute(None)
+            actual = {}
+            while record := view.Fetch():
+                parent = record.GetString(3)
+                parts = [record.GetString(1).split('|')[-1]]
+                while parent != 'INSTALLDIR':
+                    parent, name = directories[parent]
+                    parts.insert(0,name)
+                actual['/'.join(parts)] = record.GetInteger(2)
+            view.Close()
+            self.assertEqual(actual,{name:len(content) for name,content in files.items()})
+            view = db.OpenView('SELECT `Message` FROM `Error` WHERE `Error`=1721')
+            view.Execute(None)
+            self.assertIn('[MsiLogFileLocation]',view.Fetch().GetString(1))
+            view.Close()
+            del view, db
+            (root/'_internal/python312.dll').unlink()
+            with self.assertRaisesRegex(ValueError,'Pacote incompleto'):
+                payload_files(root/'STI_Agente.exe',root)

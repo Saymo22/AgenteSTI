@@ -132,7 +132,9 @@ def launch(previous_pid='', reboot_pending=''):
 
 def entry(arguments):
     try:
-        if arguments[0] == '--msi-service-configure' and len(arguments) == 6:
+        if arguments == ['--msi-self-test']:
+            self_test()
+        elif arguments[0] == '--msi-service-configure' and len(arguments) == 6:
             from sti.agente.migracao_servico import configure_service
             root, source, database, legacy, sid = arguments[1:]
             configure_service(root, source, database, msi_directory(legacy), sid)
@@ -157,3 +159,18 @@ def entry(arguments):
 def msi_directory(value):
     """Remove o marcador de pasta vazia sem confundi-lo com a raiz do disco."""
     return '' if value == '\\.' else value
+
+
+def self_test():
+    """Verifica dependências do pacote sem instalar serviços, coletar ou enviar dados."""
+    import sqlite3
+    import win32security
+    import win32ts
+    import servicemanager
+    from sti.agente.servico import AgentService
+    from sti.agente.migracao_servico import configure_service
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    from sti.comum.releases import PUBLIC_KEY_FILE
+    if not isinstance(serialization.load_pem_public_key(PUBLIC_KEY_FILE.read_bytes()), Ed25519PublicKey):
+        raise ValueError('Chave pública do pacote inválida.')
