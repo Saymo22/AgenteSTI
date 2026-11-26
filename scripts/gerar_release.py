@@ -84,11 +84,14 @@ def main():
         (ROOT / 'sti/comum/versao.py').write_text(f'AGENT_VERSION = "{version}"\n', encoding='utf-8')
     notes = args.notes_file.read_text(encoding='utf-8') if args.notes_file else args.notes
     subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', 'packaging/agente.spec'], cwd=ROOT, check=True)
-    sign_and_verify(ROOT / 'dist/STI_Agente.exe', signing)
+    payload = ROOT / 'dist/STI_Agente'
+    agent = payload / 'STI_Agente.exe'
+    subprocess.run([str(agent), '--msi-self-test'], cwd=payload, check=True, timeout=60)
+    sign_and_verify(agent, signing)
     from scripts.msi import build_msi
-    installer = build_msi(ROOT / 'dist/STI_Agente.exe', ROOT / 'build/msi' / f'STI_Agente_{version}.msi', version)
+    installer = build_msi(agent, ROOT / 'build/msi' / f'STI_Agente_{version}.msi', version, payload_root=payload)
     sign_and_verify(installer, signing)
-    artifacts = create_bundle(ROOT / 'dist/STI_Agente.exe', installer, version,
+    artifacts = create_bundle(agent, installer, version,
                               notes, args.key, ROOT / 'dist/releases' / version)
     print('Release assinada gerada em ' + str(artifacts[0]))
     print('Authenticode: ' + ('executáveis assinados e verificados.' if signing else 'não configurado; executáveis sem assinatura Windows.'))

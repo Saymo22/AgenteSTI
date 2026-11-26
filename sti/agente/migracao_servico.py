@@ -182,6 +182,27 @@ def configure_recovery():
         win32service.CloseServiceHandle(manager)
 
 
+def installation_committed():
+    """Consulta não bloqueante; não altera o startup antigo dentro da transação MSI."""
+    import win32service
+    import win32serviceutil
+    from sti.agente.msi import installation
+    from sti.comum.empacotamento import executable_path
+    from sti.comum.msi import product_code
+    from sti.comum.versao import AGENT_VERSION
+    try:
+        # Microsoft: SERVICE_ACCEPT_SHUTDOWN indica execução ativa do Windows Installer.
+        # O serviço deve continuar enviando dados enquanto aguarda; nunca esperar aqui.
+        installer = win32serviceutil.QueryServiceStatus('msiserver')
+        if installer[1] == win32service.SERVICE_RUNNING and installer[2] & win32service.SERVICE_ACCEPT_SHUTDOWN:
+            return False
+        registered = installation(executable_path().parent)
+        return (registered['Mode'] == 'service' and
+                registered['ProductCode'] == product_code(AGENT_VERSION))
+    except (OSError, ValueError, win32service.error):
+        return False
+
+
 def commit_migration(legacy_root, user_sid):
     """Só desativa o startup do usuário instalador, se o caminho registrado conferir."""
     import winreg
@@ -192,8 +213,8 @@ def commit_migration(legacy_root, user_sid):
     configure_install_logging(data_dir())
     if not legacy_root:
         return
-    if win32serviceutil_status() != win32service.SERVICE_RUNNING:
-        logger.warning('Serviço ainda não iniciado; startup antigo preservado.')
+    if not installation_committed() or win32serviceutil_status() != win32service.SERVICE_RUNNING:
+        logger.info('Aguardando instalação MSI confirmada e serviço iniciado; startup antigo preservado.')
         return
     legacy = Path(legacy_root).resolve()
     candidates = [user_sid]
@@ -218,23 +239,30 @@ def commit_migration(legacy_root, user_sid):
     if not matched:
         logger.info('Migração aguardando o perfil anterior ficar disponível; nenhuma entrada de outro usuário foi alterada.')
         return
+    pending = False
     for process in psutil.process_iter(['pid','exe']):
         try:
             if process.pid != os.getpid() and process.info['exe'] and Path(process.info['exe']).resolve() == legacy/'STI_Agente.exe':
                 process.terminate()
-        except (psutil.NoSuchProcess, psutil.AccessDenied):
+        except psutil.NoSuchProcess:
+            pass
+        except psutil.AccessDenied:
+            pending = True
             logger.warning('Não foi possível encerrar uma instância anterior; confira a sessão do usuário.')
-    logger.info('Migração concluída; inicialização antiga do usuário desativada. Arquivos antigos preservados.')
-    atomic_json(data_dir()/'migration.json', {'legacy_root':str(legacy), 'user_sid':user_sid, 'pending':False})
+    if not pending:
+        logger.info('Migração concluída; inicialização antiga do usuário desativada. Arquivos antigos preservados.')
+    atomic_json(data_dir()/'migration.json', {'legacy_root':str(legacy), 'user_sid':user_sid, 'pending':pending})
 
 
 def retry_migration():
-    saved = read_json(data_dir()/'migration.json', {})
-    if saved.get('pending'):
-        try:
+    try:
+        saved = read_json(data_dir()/'migration.json', {})
+        if not isinstance(saved, dict):
+            raise ValueError('Estado da migração inválido.')
+        if saved.get('pending'):
             commit_migration(saved['legacy_root'], saved.get('user_sid', ''))
-        except (OSError, ValueError):
-            logger.warning('A limpeza da instalação anterior aguarda o perfil do usuário.', exc_info=True)
+    except (OSError, ValueError, KeyError, TypeError):
+        logger.warning('A limpeza da instalação anterior foi adiada; o monitoramento continua.', exc_info=True)
 
 
 def win32serviceutil_status():
