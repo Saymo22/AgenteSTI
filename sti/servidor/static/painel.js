@@ -30,12 +30,12 @@ const state = {
     };
 
     const el = {
-      navItems: () => document.querySelectorAll('.nav-item'),
+      navItems: () => document.querySelectorAll('#nav .nav-item'),
       views: () => document.querySelectorAll('.view'),
       searchInput: document.getElementById('searchInput'),
       filterPill: document.getElementById('filterPill'),
       devicesGrid: document.getElementById('devicesGrid'),
-      segmentsGrid: document.getElementById('segmentsGrid'),
+      segmentsGrid: document.getElementById('mappingSegmentsGrid'),
       mappingSegmentsGrid: document.getElementById('mappingSegmentsGrid'),
       mapGroups: document.getElementById('mapGroups'),
       historyLogList: document.getElementById('historyLogList'),
@@ -225,10 +225,16 @@ function init() {
 
     function switchView(view) {
       state.currentView = view;
+      document.body.dataset.currentView = view;
       el.navItems().forEach(btn => {
         btn.classList.toggle('active', btn.dataset.view === view);
         if (btn.dataset.view === view) btn.setAttribute('aria-current', 'page');
         else btn.removeAttribute('aria-current');
+      });
+      requestAnimationFrame(() => {
+        const current = document.querySelector('#nav .nav-item.active');
+        const indicator = document.getElementById('navInd');
+        if (current && indicator) indicator.style.transform = `translateY(${current.offsetTop}px)`;
       });
       toggleMobileNav(false);
       el.views().forEach(section => section.classList.remove('active'));
@@ -1513,6 +1519,7 @@ function syncNotificationSummary() {
 function toggleNotifications() {
     const panel = document.getElementById('notificationPanel');
     panel.hidden = !panel.hidden;
+    panel.classList.toggle('open', !panel.hidden);
     document.getElementById('btnNotifications').setAttribute('aria-expanded', String(!panel.hidden));
     if (!panel.hidden) {
         (state.notifications || []).forEach(notification => { notification.read = true; });
@@ -1560,11 +1567,10 @@ function initNotifications() {
 
     document.addEventListener('click', event => {
 
-        if (!event.target.closest(
-            '.sti-notification-wrap'
-        )) {
+        if (!event.target.closest('#notificationPanel, #btnNotifications')) {
 
             panel.hidden = true;
+            panel.classList.remove('open');
 
             button.setAttribute(
                 'aria-expanded',
@@ -1645,11 +1651,11 @@ function initNotifications() {
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { labels: { color: '#edf4ff', font: { family: 'Inter', weight: '700' } } }
+            legend: { labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#FFEEC3', font: { family: 'IBM Plex Sans', weight: '700' } } }
           },
           scales: {
-            x: { ticks: { color: '#8fa4c2' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-            y: { ticks: { color: '#8fa4c2' }, grid: { color: 'rgba(255,255,255,0.05)' }, beginAtZero: true }
+            x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#D0C7A6' }, grid: { color: 'rgba(255,238,195,0.08)' } },
+            y: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#D0C7A6' }, grid: { color: 'rgba(255,238,195,0.08)' }, beginAtZero: true }
           }
         }
       });
@@ -1704,6 +1710,15 @@ function initNotifications() {
     }
 
     function groupDevices(devices, field) {
+      if (field === 'os') {
+        const groups = new Map();
+        for (const device of devices) {
+          const label = getDevicePlatform(device).name || 'Não identificado';
+          if (!groups.has(label)) groups.set(label, {label, devices: []});
+          groups.get(label).devices.push(device);
+        }
+        return [...groups.values()].sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'));
+      }
       if (!ORGANIZATION_FIELDS.includes(field)) return [{ label: '', devices }];
       const groups = new Map();
       for (const device of devices) {
