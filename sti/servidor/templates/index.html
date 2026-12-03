@@ -11,6 +11,7 @@
   <script src="/static/vendor/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/static/painel.css">
   <link rel="stylesheet" href="/static/premium-effects.css">
+  <link rel="stylesheet" href="/static/operations-ui.css?v=20261203">
 </head>
 <body>
   <div class="layout">
@@ -187,16 +188,19 @@
             <div class="tv-clock" role="timer" aria-label="Relógio local"><time id="tvLiveTime">--:--:--</time><span id="tvLiveDate"></span></div>
             <button type="button" class="tool-btn tv-exit" id="exitTv" aria-label="Sair do modo TV">{{ icon('close') }} Sair do modo TV</button>
           </div>
-          <div class="section-title-row">
-            <div class="section-title">
-              <div class="section-eyebrow"><span class="signal-bars"><i></i><i></i><i></i></span> CENTRAL DE MONITORAMENTO</div>
-              <h2>Painel de Visão Geral</h2>
-              <p>Monitoramento em tempo real da infraestrutura e do inventário da rede.</p>
+          <div class="operations-hero">
+            <div class="operations-hero-copy">
+              <div class="operations-kicker"><span class="signal-bars"><i></i><i></i><i></i></span> STI · CENTRO DE OPERAÇÕES</div>
+              <h2>Visão da rede, <em>sem ruído.</em></h2>
+              <p>Disponibilidade, inventário e atenção operacional em uma única leitura.</p>
             </div>
-            <div class="section-context"><span class="sync-pill" id="syncStatus" role="status">Aguardando leitura</span><div class="tab-pill">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18"></path><path d="M3 6h18"></path><path d="M3 18h18"></path></svg>
-              <span id="filterPill">Todos os dispositivos</span>
-            </div></div>
+            <div class="operations-hero-side">
+              <span class="sync-pill" id="syncStatus" role="status">Aguardando leitura</span>
+              <div class="tab-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18"></path><path d="M3 6h18"></path><path d="M3 18h18"></path></svg>
+                <span id="filterPill">Todos os dispositivos</span>
+              </div>
+            </div>
           </div>
 
           <section class="monitoring-command-strip" aria-label="Situação operacional da rede">
