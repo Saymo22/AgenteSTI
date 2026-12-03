@@ -538,6 +538,8 @@ function renderLogs() {
     function updateSummary(summary) {
       const highLatency = state.devices.filter(d => d.online && Number(d.latency || 0) > 100).length;
       const avgLatency = calcAvgLatency(state.devices);
+      const agentsOnline = state.devices.filter(d => d.agent_online).length;
+      const recentAlerts = (state.notifications || []).filter(item => !item.recovered).length;
 
       animateMetric('metricTotal', summary.total || 0);
       animateMetric('metricOnline', summary.online || 0);
@@ -546,6 +548,15 @@ function renderLogs() {
       document.getElementById('sideOnline').textContent = summary.online || 0;
       document.getElementById('sideOffline').textContent = summary.offline || 0;
       document.getElementById('sideHighLatency').textContent = highLatency;
+      document.getElementById('monitorAgentsCount').textContent = agentsOnline;
+      document.getElementById('monitorAlertsCount').textContent = recentAlerts;
+      document.getElementById('monitorUpdatedAt').textContent = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+      document.getElementById('tvOnlineCount').textContent = summary.online || 0;
+      document.getElementById('tvOfflineCount').textContent = summary.offline || 0;
+      document.getElementById('tvLatencyCount').textContent = highLatency;
+      const monitoringStatus = document.getElementById('monitoringStatusText');
+      monitoringStatus.textContent = (summary.offline || 0) > 0 ? 'Atenção necessária na rede' : 'Monitoramento ativo e estável';
+      monitoringStatus.closest('.monitoring-command-strip').classList.toggle('has-alert', (summary.offline || 0) > 0);
 
       updateHealth(summary, highLatency);
     }

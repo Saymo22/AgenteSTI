@@ -707,3 +707,135 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible { outline: 2p
 .device-classification-help { color:#a5b9d1; font-size:.75rem; line-height:1.6; }
 
 .release-status.unconfirmed { color: #edc588; }
+
+/* Central de operações: camada visual do monitoramento (sem alterar os cards de dispositivos). */
+body {
+  background:
+    radial-gradient(circle at 72% -18%, rgba(55, 184, 190, .12), transparent 36%),
+    radial-gradient(circle at 18% 4%, rgba(72, 119, 219, .09), transparent 30%),
+    #071422;
+}
+.content-scroll { position: relative; }
+.content-scroll::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto auto;
+  width: min(54vw, 760px);
+  height: 540px;
+  pointer-events: none;
+  opacity: .26;
+  background-image: linear-gradient(rgba(116, 210, 233, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(116, 210, 233, .07) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(135deg, #000, transparent 72%);
+}
+.section-title-row {
+  position: relative;
+  padding: 8px 2px 18px;
+}
+.section-title h2 {
+  font-size: clamp(2rem, 3vw, 3.1rem);
+  background: linear-gradient(105deg, #f4fbff 15%, #bce9f6 62%, #80eac6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.section-title p { max-width: 610px; font-size: .9rem; }
+.section-context { min-width: 170px; }
+.sync-pill {
+  padding: 7px 10px;
+  border: 1px solid rgba(113, 215, 189, .17);
+  border-radius: 999px;
+  background: rgba(67, 214, 163, .06);
+}
+.tab-pill { border-radius: 999px; padding: 10px 13px; }
+.monitoring-command-strip {
+  display: grid;
+  grid-template-columns: minmax(250px, 1.65fr) repeat(3, minmax(120px, .7fr));
+  align-items: stretch;
+  margin: 0 0 19px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 188, 226, .16);
+  border-radius: 18px;
+  background: linear-gradient(105deg, rgba(18, 51, 68, .82), rgba(12, 31, 50, .92) 44%, rgba(9, 25, 42, .98));
+  box-shadow: inset 0 1px rgba(222, 249, 255, .06), 0 14px 30px rgba(0, 0, 0, .13);
+}
+.monitoring-command-strip.has-alert { border-color: rgba(241, 143, 163, .38); background: linear-gradient(105deg, rgba(83, 40, 58, .78), rgba(20, 35, 54, .95) 55%, rgba(9, 25, 42, .98)); }
+.command-strip-main,.command-strip-stat { min-width: 0; padding: 14px 18px; }
+.command-strip-main { display: flex; align-items: center; gap: 13px; }
+.command-strip-main>div { display: grid; gap: 3px; }
+.command-strip-main span,.command-strip-stat span { color: #8ea9bf; font-size: .62rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.command-strip-main strong { color: #ecf9ff; font-size: .89rem; letter-spacing: -.015em; }
+.command-strip-pulse { width: 10px; height: 10px; flex: 0 0 auto; border-radius: 50%; background: #54e6af; box-shadow: 0 0 0 5px rgba(84, 230, 175, .1), 0 0 20px rgba(84, 230, 175, .72); animation: command-pulse 2s ease-in-out infinite; }
+.has-alert .command-strip-pulse { background: #f28aa1; box-shadow: 0 0 0 5px rgba(242, 138, 161, .1), 0 0 20px rgba(242, 138, 161, .6); }
+.command-strip-stat { display: grid; align-content: center; gap: 5px; border-left: 1px solid rgba(143, 188, 219, .11); }
+.command-strip-stat strong { overflow: hidden; color: #f1f8ff; font-size: 1rem; font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
+.command-strip-stat.sync strong { color: #87e3c8; font-family: 'JetBrains Mono', monospace; font-size: .8rem; }
+.metrics-grid { gap: 15px; margin-bottom: 20px; }
+.metric-card { min-height: 152px; }
+.metric-card::before { content: ''; position: absolute; inset: auto 0 0; height: 45%; background: linear-gradient(0deg, color-mix(in srgb, var(--metric-color) 7%, transparent), transparent); opacity: .8; pointer-events: none; }
+.overview-grid { gap: 20px !important; }
+.devices-panel,.network-health-panel,.overview-side-stack .panel { border-radius: 22px; }
+.devices-panel { border-color: rgba(142, 196, 229, .16); }
+.devices-head { padding-bottom: 14px; border-bottom: 1px solid rgba(146, 191, 221, .09); }
+.overview-side-stack { gap: 20px; }
+.network-health-panel { position: relative; overflow: hidden; }
+.network-health-panel::after { content: ''; position: absolute; width: 180px; height: 180px; right: -82px; bottom: -90px; border: 1px solid rgba(102, 224, 183, .15); border-radius: 50%; box-shadow: 0 0 0 25px rgba(102, 224, 183, .025), 0 0 0 51px rgba(102, 224, 183, .018); pointer-events: none; }
+.network-health-panel .panel-head,.network-health-panel .health-grid { position: relative; z-index: 1; }
+
+/* Detalhes da máquina: leitura em camadas e ações mais evidentes. */
+#machineDialog { border-color: rgba(118, 205, 219, .25); background: radial-gradient(circle at 88% 0%, rgba(60, 213, 184, .12), transparent 28%), radial-gradient(circle at 4% 6%, rgba(75, 141, 244, .13), transparent 34%), linear-gradient(145deg, #10283e, #091829 72%); }
+#machineDialog::before { content: 'STI · DETALHES DO DISPOSITIVO'; display: block; margin: -28px -28px 18px; padding: 8px 28px; color: #82d9c2; background: rgba(89, 217, 179, .06); border-bottom: 1px solid rgba(123, 229, 199, .12); font-size: .59rem; font-weight: 800; letter-spacing: .18em; }
+#machineDialog .modal-top { margin-top: -2px; }
+#machineDialog .modal-os { box-shadow: 0 0 0 1px rgba(152, 215, 255, .07), 0 14px 30px rgba(4, 11, 23, .22); }
+#machineDialog .device-connection-summary>div { position: relative; overflow: hidden; background: linear-gradient(145deg, rgba(15, 41, 59, .86), rgba(7, 23, 39, .78)); }
+#machineDialog .device-connection-summary>div::after { content: ''; position: absolute; inset: auto 12px 0; height: 2px; background: linear-gradient(90deg, transparent, rgba(105, 229, 186, .8), transparent); }
+#machineDialog .modal-card { background: linear-gradient(150deg, rgba(26, 55, 77, .55), rgba(8, 24, 40, .6)); box-shadow: inset 0 1px rgba(221, 246, 255, .04); }
+#machineDialog .modal-info-row { background: rgba(2, 15, 29, .26); border: 1px solid rgba(148, 193, 224, .07); }
+#machineDialog .modal-info-row:hover { border-color: rgba(112, 221, 188, .22); background: rgba(63, 189, 159, .055); }
+#machineDialog .modal-actions { position: sticky; bottom: -28px; z-index: 2; margin: 0 -28px -28px; padding: 16px 28px 20px; background: linear-gradient(0deg, #0a1a2b 78%, rgba(10, 26, 43, .88)); border-top: 1px solid rgba(142, 194, 228, .13); }
+#machineDialog .modal-action { min-height: 52px; border-radius: 14px; background: rgba(118, 160, 201, .08); }
+#machineDialog .modal-action.chat { background: linear-gradient(120deg, rgba(62, 190, 151, .18), rgba(29, 131, 121, .1)); border-color: rgba(95, 219, 177, .28); }
+
+/* Modo TV: leitura rápida à distância, sem controles de administração. */
+body.kiosk { background: radial-gradient(circle at 50% -20%, #154461, #06111e 57%); }
+body.kiosk .content-scroll::before { opacity: .45; width: 68vw; height: 100vh; }
+body.kiosk .tv-toolbar { min-height: 70px; padding: 10px 16px; border: 1px solid rgba(126, 211, 226, .16); border-radius: 18px; background: linear-gradient(105deg, rgba(13, 44, 63, .95), rgba(7, 25, 43, .91)); box-shadow: inset 0 1px rgba(220, 249, 255, .07), 0 16px 40px rgba(0, 0, 0, .2); }
+body.kiosk .tv-heading strong { font-size: 1.15rem; }
+.tv-telemetry { display: none; }
+body.kiosk .tv-telemetry { display: flex; align-items: center; gap: 16px; margin-left: auto; padding: 0 18px; border-left: 1px solid rgba(149, 204, 226, .17); border-right: 1px solid rgba(149, 204, 226, .17); }
+.tv-telemetry span { display: inline-flex; align-items: center; gap: 6px; color: #abc5d7; font-size: .72rem; white-space: nowrap; }
+.tv-telemetry b { color: #f0f9ff; font-family: 'JetBrains Mono', monospace; font-size: .95rem; }
+.tv-telemetry-dot { width: 7px; height: 7px; border-radius: 50%; background: #65e4b5; box-shadow: 0 0 12px currentColor; }
+.tv-telemetry-dot.offline { background: #f1849c; }.tv-telemetry-dot.latency { background: #efc47f; }
+body.kiosk .tv-clock { margin-left: 0; min-width: 158px; }
+body.kiosk .metrics-grid { gap: 14px; }
+body.kiosk .metric-card { min-height: 84px; border-radius: 16px; background: linear-gradient(135deg, rgba(20, 49, 69, .96), rgba(10, 28, 47, .96)); }
+body.kiosk .metric-card::before { display: none; }
+body.kiosk .devices-panel { background: linear-gradient(145deg, rgba(16, 42, 61, .94), rgba(8, 25, 43, .97)); border-color: rgba(123, 194, 220, .15); }
+body.kiosk .devices-head h3::after { content: ' · atualização contínua'; color: #77d9c0; font-size: .66rem; font-weight: 600; letter-spacing: .04em; }
+body.kiosk .tv-health-slot { margin-bottom: 12px; }
+body.kiosk .network-health-panel { border: 1px solid rgba(97, 221, 180, .18); background: linear-gradient(100deg, rgba(15, 54, 60, .78), rgba(10, 31, 50, .95)); }
+body.kiosk .network-health-panel::after { display: none; }
+body.kiosk .devices-grid { gap: 13px; }
+body.kiosk .monitoring-command-strip { display: none; }
+body.kiosk .tv-notification-stack { bottom: 22px; left: 22px; }
+body.kiosk .tv-alert { position: relative; overflow: hidden; border-color: rgba(255, 132, 156, .65); background: linear-gradient(115deg, rgba(78, 30, 48, .98), rgba(21, 35, 55, .98)); box-shadow: 0 18px 44px rgba(0, 0, 0, .42), 0 0 30px rgba(239, 104, 134, .12); }
+body.kiosk .tv-alert::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: #ff7894; box-shadow: 0 0 15px #ff7894; }
+body.kiosk .tv-alert-label { color: #ffb1c0; }
+body.kiosk .tv-alert-close { transition: transform .2s, background .2s; } body.kiosk .tv-alert-close:hover { transform: rotate(90deg); }
+.toast { z-index: 250; left: auto; right: 26px; bottom: 26px; min-width: min(340px, calc(100vw - 52px)); padding: 15px 18px 15px 20px; border-left: 3px solid #62e0b4; background: linear-gradient(135deg, rgba(14, 47, 54, .98), rgba(9, 28, 45, .98)); transform: translateY(18px); }
+.toast.show { transform: translateY(-4px); }
+@keyframes command-pulse { 0%,100% { transform: scale(.9); opacity: .78; } 50% { transform: scale(1.12); opacity: 1; } }
+@media (max-width: 1100px) {
+  .monitoring-command-strip { grid-template-columns: 1.2fr repeat(3, minmax(100px, 1fr)); }
+  .command-strip-main,.command-strip-stat { padding: 12px; }
+  body.kiosk .tv-telemetry { gap: 10px; padding: 0 10px; }
+}
+@media (max-width: 760px) {
+  .monitoring-command-strip { grid-template-columns: 1fr 1fr; }
+  .command-strip-main { grid-column: 1 / -1; border-bottom: 1px solid rgba(143, 188, 219, .11); }
+  .command-strip-stat:nth-child(2) { border-left: 0; }
+  #machineDialog::before { margin: -20px -16px 16px; padding: 8px 16px; }
+  #machineDialog .modal-actions { bottom: -20px; margin: 0 -16px -20px; padding: 13px 16px 16px; }
+  body.kiosk .tv-telemetry { display: none; }
+}

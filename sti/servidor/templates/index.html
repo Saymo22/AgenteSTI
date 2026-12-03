@@ -179,6 +179,11 @@
         <section class="view active" id="view-overview">
           <div class="tv-toolbar">
             <div class="tv-heading"><span class="tv-live-dot"></span><div><strong>STI · Monitoramento</strong><span>Visão de toda a rede</span></div></div>
+            <div class="tv-telemetry" aria-label="Resumo operacional">
+              <span><i class="tv-telemetry-dot online"></i><b id="tvOnlineCount">0</b> online</span>
+              <span><i class="tv-telemetry-dot offline"></i><b id="tvOfflineCount">0</b> offline</span>
+              <span><i class="tv-telemetry-dot latency"></i><b id="tvLatencyCount">0</b> atenção</span>
+            </div>
             <div class="tv-clock" role="timer" aria-label="Relógio local"><time id="tvLiveTime">--:--:--</time><span id="tvLiveDate"></span></div>
             <button type="button" class="tool-btn tv-exit" id="exitTv" aria-label="Sair do modo TV">{{ icon('close') }} Sair do modo TV</button>
           </div>
@@ -193,6 +198,16 @@
               <span id="filterPill">Todos os dispositivos</span>
             </div></div>
           </div>
+
+          <section class="monitoring-command-strip" aria-label="Situação operacional da rede">
+            <div class="command-strip-main">
+              <span class="command-strip-pulse" aria-hidden="true"></span>
+              <div><span>OPERAÇÃO DA REDE</span><strong id="monitoringStatusText">Monitoramento ativo</strong></div>
+            </div>
+            <div class="command-strip-stat"><span>Agentes conectados</span><strong id="monitorAgentsCount">0</strong></div>
+            <div class="command-strip-stat"><span>Alertas recentes</span><strong id="monitorAlertsCount">0</strong></div>
+            <div class="command-strip-stat sync"><span>Última leitura</span><strong id="monitorUpdatedAt">Aguardando</strong></div>
+          </section>
 
           <div class="metrics-grid">
             <article class="metric-card total" role="button" tabindex="0" data-status="all" aria-pressed="true">
