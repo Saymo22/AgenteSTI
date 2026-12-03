@@ -121,3 +121,39 @@ body.kiosk .tv-notification-stack { left: 24px; bottom: 24px; } body.kiosk .tv-a
 @media (max-width: 900px) { .operations-hero { padding-top: 6px; }.overview-grid { grid-template-columns: 1fr !important; }.content { padding: 12px !important; }.operations-hero-side { align-items: end; flex-direction: column; }.sidebar { z-index: 120; }.monitoring-command-strip { grid-template-columns: 1.2fr repeat(3, minmax(0,1fr)); }.command-strip-main,.command-strip-stat { padding: 12px; } }
 @media (max-width: 650px) { .operations-hero { align-items: start; flex-direction: column; gap: 15px; }.operations-hero h2 { font-size: 2rem; }.operations-hero-side { width: 100%; flex-direction: row; justify-content: space-between; align-items: center; }.monitoring-command-strip { grid-template-columns: 1fr 1fr; }.command-strip-main { grid-column: 1/-1; }.command-strip-stat:nth-child(2) { border-left:0; } #machineDialog { padding: 0 16px 20px !important; } #machineDialog::before { margin: 0 -16px 15px; padding: 9px 16px; } .modal-actions { bottom: -20px; margin: 10px -16px -20px; padding: 12px 16px 16px; } body.kiosk .tv-telemetry { display:none; } }
 @media (prefers-reduced-motion: reduce) { .sidebar,.sidebar *,.metric-card { transition: none !important; } }
+
+/* Identidade visual final: violeta profundo, menta e âmbar. Mantém os cards dos dispositivos intactos. */
+body {
+  font-family: 'Manrope', sans-serif !important;
+  background: radial-gradient(circle at 86% -12%, rgba(144, 102, 222, .27), transparent 31%), radial-gradient(circle at 12% 106%, rgba(32, 190, 160, .16), transparent 29%), #0b0a14 !important;
+}
+body::before { opacity: .23; background-image: linear-gradient(rgba(185, 151, 255, .07) 1px, transparent 1px), linear-gradient(90deg, rgba(185, 151, 255, .07) 1px, transparent 1px); }
+h1,h2,h3,h4,.metric-value,.tv-clock time { font-family: 'Space Grotesk', 'Manrope', sans-serif !important; }
+@media (min-width: 901px) {
+  .sidebar { background: linear-gradient(180deg, #171025 0%, #0d0b16 72%, #100d1e 100%) !important; border-right-color: rgba(197, 171, 255, .18) !important; }
+  .sidebar::before { background: radial-gradient(circle at 10% 4%, rgba(172, 121, 255, .31), transparent 31%) !important; }
+  .sidebar .brand { background: linear-gradient(145deg, rgba(160, 117, 239, .18), rgba(62, 42, 95, .16)) !important; }
+  .sidebar .nav-item .nav-icon { color: #d0c0ff; background: rgba(183, 151, 255, .09); }
+  .sidebar .nav-item:hover { background: linear-gradient(100deg, rgba(177, 125, 255, .24), rgba(91, 221, 184, .09)) !important; border-color: rgba(204, 176, 255, .28) !important; }
+  .sidebar .nav-item.active { background: linear-gradient(100deg, rgba(161, 102, 255, .46), rgba(110, 225, 185, .19)) !important; border-color: rgba(206, 177, 255, .46) !important; }
+  .sidebar .nav-item.active .nav-icon { background: linear-gradient(135deg, #9d6bfa, #4ed9b6); }
+  .sidebar .date-time-box,.sidebar .mini-stats { background: rgba(177, 143, 251, .065) !important; }
+}
+.content>header { border-color: rgba(195, 170, 251, .17); background: rgba(20, 16, 33, .84); }
+.operations-kicker { color: #a9e9d0; }.operations-hero h2 { color: #f8f5ff; }.operations-hero h2 em { color: #c8adff; }.operations-hero p { color: #aaa4bd; }
+.operations-hero .sync-pill,.operations-hero .tab-pill { background: rgba(178, 147, 250, .08); border-color: rgba(202, 176, 255, .18); }
+.monitoring-command-strip { background: linear-gradient(102deg, #291c42, #17152b 56%, #111221); border-color: rgba(196, 166, 255, .24); }.monitoring-command-strip.has-alert { background: linear-gradient(102deg, #48213a, #21162a 56%, #111221); }.command-strip-pulse { background: #7be0bf; box-shadow: 0 0 0 5px rgba(123, 224, 191, .11), 0 0 20px rgba(123, 224, 191, .55); }
+.metric-card { background: linear-gradient(145deg, #211b34, #131222) !important; border-color: rgba(207, 183, 255, .16) !important; }.metric-card.total { --metric-color:#b496ff; background: linear-gradient(145deg, #2a2145, #151329) !important; }.metric-card.online { --metric-color:#65e2bc; background: linear-gradient(145deg, #183a39, #121f29) !important; }.metric-card.offline { --metric-color:#ff91ad; background: linear-gradient(145deg, #442339, #221421) !important; }.metric-card.latency { --metric-color:#f2c474; background: linear-gradient(145deg, #3d2e24, #201817) !important; }.metric-card::before { display: none; }.metric-card::after { background: linear-gradient(90deg, transparent, var(--metric-color), transparent); }.metric-icon { background: color-mix(in srgb, var(--metric-color) 13%, transparent) !important; border-color: color-mix(in srgb, var(--metric-color) 30%, transparent) !important; }
+.panel { background: linear-gradient(145deg, #181729, #0f101d) !important; border-color: rgba(206, 181, 255, .15) !important; }.devices-panel { background: linear-gradient(145deg, #181729, #10111f) !important; }.organization-filters { background: rgba(8, 8, 16, .32); border-color: rgba(203, 178, 255, .11); }.organization-filters select { background: #121321; border-color: rgba(202, 176, 255, .15); }.legend-pill { background: rgba(175, 146, 247, .075); border-color: rgba(204, 179, 255, .14); }.legend-pill.active { background: rgba(103, 221, 181, .13); border-color: rgba(111, 230, 190, .45); }
+.network-health-panel::before { border-color: rgba(181, 144, 255, .22); box-shadow: 0 0 0 23px rgba(181, 144, 255, .035), 0 0 0 48px rgba(181, 144, 255, .02); }.segment-card { background: rgba(27, 24, 44, .7); border-color: rgba(201, 177, 255, .14); }
+
+/* Correção de grid: no modo TV a área principal ocupa toda a tela, sem coluna fantasma. */
+body.kiosk .layout { display: block !important; width: 100vw !important; min-height: 100vh !important; }
+body.kiosk .content { display: block !important; grid-column: auto !important; width: 100% !important; min-width: 0 !important; }
+body.kiosk .content-scroll { width: 100% !important; max-width: none !important; }
+body.kiosk { background: radial-gradient(circle at 50% -10%, #34225c, #100e1d 56%, #080811 100%) !important; }
+body.kiosk .tv-toolbar { background: linear-gradient(100deg, #2b1e48, #151329 66%, #132a32) !important; border-color: rgba(208, 182, 255, .32); }
+body.kiosk .tv-live-dot { background: #70e8c1; box-shadow: 0 0 18px #70e8c1; }.tv-clock time { color: #fbf7ff; }.tv-telemetry { border-color: rgba(214, 192, 255, .2) !important; }.tv-telemetry-dot.online { background: #70e8c1; }.tv-telemetry-dot.offline { background: #ff8da9; }.tv-telemetry-dot.latency { background: #f3c675; }
+body.kiosk .metric-card { background: linear-gradient(135deg, #261e3c, #151426) !important; border-color: rgba(209, 185, 255, .2) !important; }body.kiosk .metric-card.total { background: linear-gradient(135deg, #30234c, #18152b) !important; }
+body.kiosk .devices-panel { background: linear-gradient(145deg, #1b1830, #10101e) !important; border-color: rgba(206, 181, 255, .2) !important; }body.kiosk .network-health-panel { background: linear-gradient(100deg, #243c46, #16162a) !important; }
+#machineDialog { background: radial-gradient(circle at 100% 0%, rgba(177, 125, 255, .2), transparent 28%), linear-gradient(145deg, #261d3c, #100f1c 68%) !important; border-color: rgba(206, 177, 255, .33); }#machineDialog::before { color: #ccb5ff; background: rgba(172, 125, 255, .1); border-color: rgba(205, 178, 255, .17); }.modal-actions { background: linear-gradient(0deg, #100f1c 72%, rgba(16,15,28,.84)); }.modal-card { background: rgba(13, 12, 25, .47) !important; }.modal-info-row { background: rgba(7, 7, 16, .36) !important; }.modal-info-row:hover { border-color: rgba(176, 139, 255, .32); background: rgba(174, 124, 255, .08) !important; }.modal-action.chat { background: linear-gradient(120deg, rgba(127, 91, 224, .25), rgba(75, 198, 159, .13)); border-color: rgba(192, 163, 255, .36); }
