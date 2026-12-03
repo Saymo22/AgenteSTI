@@ -27,6 +27,10 @@ class AgentService(win32serviceutil.ServiceFramework):
     def SvcDoRun(self):
         # O dispatcher e o controle de parada já estão disponíveis antes da coleta de hardware.
         prepare_environment()
+        # Configuração opcional: executada já no contexto LocalSystem e fora da transação MSI.
+        # Uma política que a bloqueie não pode impedir o agente de monitorar a estação.
+        from sti.agente.migracao_servico import configure_recovery
+        configure_recovery()
         from sti.agente.cliente import iniciar_agente
         updating = iniciar_agente(self.stop_event)
         if not self.stop_event.is_set() and not updating:

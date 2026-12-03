@@ -89,10 +89,10 @@ class MsiTests(unittest.TestCase):
             self.assertLess(actions['InstallInitialize'], actions['RemoveExistingProducts'])
             self.assertLess(actions['RemoveExistingProducts'], actions['InstallFiles'])
             self.assertLess(actions['ConfigureService'], actions['InstallServices'])
-            self.assertLess(actions['InstallServices'], actions['ConfigureRecovery'])
-            self.assertLess(actions['ConfigureRecovery'], actions['StartServices'])
+            self.assertLess(actions['InstallServices'], actions['StartServices'])
             self.assertLess(actions['RemoveExistingProducts'], actions['InstallFinalize'])
             self.assertNotIn('CommitMigration', actions)
+            self.assertNotIn('ConfigureRecovery', actions)
             view.Close()
             view = db.OpenView('SELECT `Name`,`ServiceType`,`StartType`,`Arguments` FROM `ServiceInstall`')
             view.Execute(None)
@@ -115,6 +115,7 @@ class MsiTests(unittest.TestCase):
                 targets[record.GetString(1)] = record.GetString(2)
             view.Close()
             self.assertNotIn('CommitMigration', targets)
+            self.assertNotIn('ConfigureRecovery', targets)
             self.assertFalse(any('--msi-service-migrate' in target for target in targets.values()))
             # Usa o parser real do Python/Windows, como o executável congelado,
             # em vez de testar apenas o texto da tabela MSI.

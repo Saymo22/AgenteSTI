@@ -165,21 +165,28 @@ def configure_service(install_root, config_source='', original_database='', lega
 
 
 def configure_recovery():
+    """Configura recuperação como melhoria opcional, sem impedir o monitoramento."""
     import win32service
     from sti.agente.instalacao import configure_install_logging
     configure_install_logging(data_dir())
-    manager = win32service.OpenSCManager(None, None, win32service.SC_MANAGER_CONNECT)
     try:
-        service = win32service.OpenService(manager, SERVICE_NAME, win32service.SERVICE_CHANGE_CONFIG)
+        manager = win32service.OpenSCManager(None, None, win32service.SC_MANAGER_CONNECT)
         try:
-            win32service.ChangeServiceConfig2(service, win32service.SERVICE_CONFIG_FAILURE_ACTIONS,
-                {'ResetPeriod':86400, 'RebootMsg':'', 'Command':'',
-                 'Actions':[(win32service.SC_ACTION_RESTART, 60000)] * 3})
-            win32service.ChangeServiceConfig2(service, win32service.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, True)
+            service = win32service.OpenService(manager, SERVICE_NAME, win32service.SERVICE_CHANGE_CONFIG)
+            try:
+                win32service.ChangeServiceConfig2(service, win32service.SERVICE_CONFIG_FAILURE_ACTIONS,
+                    {'ResetPeriod':86400, 'RebootMsg':'', 'Command':'',
+                     'Actions':[(win32service.SC_ACTION_RESTART, 60000)] * 3})
+                win32service.ChangeServiceConfig2(service, win32service.SERVICE_CONFIG_FAILURE_ACTIONS_FLAG, True)
+                logger.info('Recuperação automática do serviço configurada.')
+            finally:
+                win32service.CloseServiceHandle(service)
         finally:
-            win32service.CloseServiceHandle(service)
-    finally:
-        win32service.CloseServiceHandle(manager)
+            win32service.CloseServiceHandle(manager)
+    except Exception:
+        # Políticas corporativas podem bloquear esta melhoria. O serviço já está ativo
+        # e o Windows poderá reiniciá-lo no próximo boot; nunca cancelar a instalação.
+        logger.warning('Não foi possível configurar a recuperação automática do serviço.', exc_info=True)
 
 
 def installation_committed():

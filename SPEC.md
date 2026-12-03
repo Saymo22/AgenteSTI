@@ -5,9 +5,9 @@ Documento de referência para manutenção, reprodução do build, implantação
 | Item | Referência desta especificação |
 | --- | --- |
 | Data do levantamento | 26/11/2026 |
-| Versão do código local | 3.5.5 |
+| Versão do código local | 3.5.6 |
 | Última versão publicada durante este trabalho | 3.5.3, na branch `main`, commit `9471723244d7c73dcbc34571f00787a58a161acd` |
-| Estado das alterações 3.5.4/3.5.5 | Implementadas e com builds locais; ainda não publicadas no momento deste levantamento |
+| Estado das alterações 3.5.4/3.5.6 | Implementadas e com builds locais; ainda não publicadas no momento deste levantamento |
 | Ambiente de desenvolvimento | Windows, PowerShell, Python 3.12 x64 e PyCharm |
 | Servidor relatado pelo responsável | Debian GNU/Linux 12 x86_64 |
 | Rede preservada | `10.2.116.0/22` |
@@ -43,17 +43,17 @@ O agente atual é destinado ao Windows. A possibilidade de cadastrar Linux, Andr
 | Área | Situação verificada |
 | --- | --- |
 | Código do serviço Windows | Implementado localmente |
-| MSI 3.5.5 e pacote `.sti` | Gerados localmente |
-| Testes Python após correção 3.5.5 | 136 testes aprovados |
+| MSI 3.5.6 e pacote `.sti` | Gerados localmente |
+| Testes Python após correção 3.5.6 | 137 testes aprovados |
 | Conteúdo do MSI real | 97 arquivos extraídos do CAB e comparados com o build |
 | Executável reconstruído a partir do MSI | Autoteste executado com sucesso |
-| Assinatura e integridade da release 3.5.5 | Verificadas com a chave pública STI original |
+| Assinatura e integridade da release 3.5.6 | Verificadas com a chave pública STI original |
 | Importação da release real | Aprovada pela API do servidor com banco temporário |
 | Ação `CommitMigration` no MSI final | Ausente da tabela de ações e da sequência de instalação |
 | Instalação completa via SCM em estação piloto | Precisa ser confirmada pelo responsável |
 | Reinício real do Windows e logoff na estação | Precisam ser confirmados |
 | Aceitação pelo Kaspersky | Precisa ser confirmada na política real da empresa |
-| Publicação da 3.5.5 no GitHub | Não realizada até este levantamento |
+| Publicação da 3.5.6 no GitHub | Não realizada até este levantamento |
 | Implantação da revisão local no servidor | Não executada nesta rodada |
 
 Há também uma suíte JavaScript em `tests/test_painel.cjs`. Ela tinha 52 testes aprovados na rodada anterior do painel. Não foi reexecutada nas últimas alterações exclusivas de empacotamento e migração.
@@ -459,11 +459,11 @@ Referências da sequência atual:
 | `CaptureUserSid` | 430; preserva referência à sessão da migração |
 | `RemoveExistingProducts` | 1550; após iniciar a transação e antes de instalar arquivos |
 | `ConfigureService` | 4100; dados e configuração, diferida sem impersonação |
-| `InstallServices` | Ação nativa anterior à configuração de recuperação |
-| `ConfigureRecovery` | 5850; configura recuperação após registrar o serviço |
-| `StartServices` | Ação nativa posterior à recuperação |
+| `InstallServices` | Ação nativa que registra o serviço |
+| `StartServices` | Ação nativa que inicia o serviço |
 | `InstallFinalize` | Finaliza a transação nativa |
 | `CommitMigration` | Removida na 3.5.5 |
+| `ConfigureRecovery` | Removida da transação na 3.5.6; o serviço tenta aplicar a preferência após iniciar, sem abortar o monitoramento |
 
 A remoção de uma versão anterior do serviço participa da transação/rollback do Windows Installer. Isso não equivale a rollback automático de uma falha que só aconteça depois da instalação, durante a execução do agente.
 
@@ -484,6 +484,10 @@ Uma pasta antiga frequentemente termina em barra. Entre aspas, essa barra podia 
 A captura da estação identificou erro 1721 ao tentar executar `CommitMigration`, com comando `--msi-service-migrate`. Essa era uma ação auxiliar no final do MSI. A imagem identifica a etapa, mas não prova a causa de a criação desse processo ter sido recusada.
 
 Na 3.5.5, essa ação não é criada nem agendada. O MSI deixa `migration.json` com limpeza pendente e o próprio serviço executa a conclusão posteriormente.
+
+### 14.6 Correção do rollback 3.5.5
+
+O log da estação mostrou rollback iniciado após `ConfigureRecovery`, no `InstallFinalize`. A etapa não é necessária para registrar, iniciar ou executar `STIAgente`; ela apenas solicita ao SCM três reinícios automáticos após falhas. Na 3.5.6 ela não é mais uma ação do MSI. Quando o serviço já está em execução como LocalSystem, ele tenta aplicar a preferência e registra aviso se uma política do Windows a negar. Esse aviso nunca interrompe o serviço, a coleta ou a comunicação com o painel.
 
 Antes de limpar a inicialização antiga, o serviço exige:
 
@@ -733,6 +737,7 @@ Os testes locais não atestam esses dez resultados em produção. O comportament
 | 3.5.4 | Runtime em pasta dentro do MSI, autoteste e mensagens diagnósticas melhores |
 | Falha observada na 3.5.4 | Erro 1721 identificado em `CommitMigration` |
 | 3.5.5 | Remoção dessa ação do MSI e conclusão pendente pelo serviço após confirmação da instalação |
+| 3.5.6 | Remoção de `ConfigureRecovery` da transação MSI; recuperação automática passa a ser tentativa opcional após o serviço iniciar |
 
 A mudança para modo em pasta foi uma revisão de empacotamento. Ela não comprovou eliminar a falha na estação; a captura seguinte revelou a etapa específica que precisou ser retirada. Não atribuir definitivamente essa recusa ao antivírus sem os eventos correspondentes.
 
@@ -755,7 +760,7 @@ Ao retomar o projeto, identificar a revisão local e os arquivos alterados antes
 
 Para uma nova correção, alterar `AGENT_VERSION`, registrar notas da versão, executar testes adequados, gerar o MSI completo, verificar a release e validar o piloto. Depois publicar o código e os assets correspondentes, atualizar o servidor quando necessário e somente então liberar distribuição compatível no painel.
 
-A próxima confirmação operacional necessária nesta entrega é a instalação real da 3.5.5 na estação que mostrou `CommitMigration`. Caso haja outra falha, usar a nova ação e o log como evidência, sem presumir a mesma causa e sem renumerar pacotes idênticos como se houvesse correção comprovada.
+A próxima confirmação operacional necessária é a instalação real da 3.5.6 na estação que apresentou rollback em `ConfigureRecovery`. Caso haja outra falha, usar a nova ação e o log como evidência, sem presumir a mesma causa e sem renumerar pacotes idênticos como se houvesse correção comprovada.
 
 ## 23. Anexos gerados a partir dos arquivos do projeto
 

@@ -109,6 +109,12 @@ class MigrationTests(unittest.TestCase):
             self.assertEqual(os.environ['STI_CONFIG_FILE'],str(paths.data_dir()/'sti-config.json'))
             self.assertEqual(os.environ['STI_IDENTITY_FILE'],str(paths.data_dir()/'identity.db'))
 
+    def test_recovery_configuration_is_best_effort_after_service_starts(self):
+        import win32service
+        with patch.object(win32service, 'OpenSCManager', side_effect=OSError('Política bloqueou a alteração')):
+            # A recuperação é desejável, mas não pode derrubar o serviço ou a instalação.
+            migration.configure_recovery()
+
     def test_old_startup_is_removed_only_after_service_started_and_path_matches(self):
         import winreg
         context = MagicMock()
@@ -212,11 +218,12 @@ class ServiceRuntimeTests(unittest.TestCase):
         from sti.agente import servico
         service = object.__new__(servico.AgentService)
         service.stop_event = threading.Event()
-        with patch.dict(os.environ), patch.object(agente,'iniciar_agente',return_value=None):
+        with patch.dict(os.environ), patch('sti.agente.migracao_servico.configure_recovery'), patch.object(agente,'iniciar_agente',return_value=None):
             with self.assertRaises(RuntimeError):
                 service.SvcDoRun()
-        with patch.dict(os.environ), patch.object(agente,'iniciar_agente',return_value=True):
+        with patch.dict(os.environ), patch('sti.agente.migracao_servico.configure_recovery') as recovery, patch.object(agente,'iniciar_agente',return_value=True):
             service.SvcDoRun()
+            recovery.assert_called_once()
 
     def test_message_is_delivered_to_active_session_and_rejected_without_user(self):
         import win32ts

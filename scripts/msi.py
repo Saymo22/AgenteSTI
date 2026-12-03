@@ -104,15 +104,13 @@ def build_msi(agent, destination, version, payload_root=None):
     add('CustomAction', [('CaptureUserSid', 51, 'STI_USERSID', '[UserSID]'),
         # A barra final do InstallDir antigo escapava a aspa no parser do Windows.
         # O sufixo \\. mantém diretórios com ou sem barra final como um único argumento.
-        ('ConfigureService', 3090, 'AgentExe', '--msi-service-configure "[INSTALLDIR]." "[STI_CONFIGFILE]" "[OriginalDatabase]" "[STI_LEGACYDIR]\\." "[STI_USERSID]"'),
-        ('ConfigureRecovery', 3090, 'AgentExe', '--msi-service-recovery')])
+        ('ConfigureService', 3090, 'AgentExe', '--msi-service-configure "[INSTALLDIR]." "[STI_CONFIGFILE]" "[OriginalDatabase]" "[STI_LEGACYDIR]\\." "[STI_USERSID]"')])
     for action, number in [('RemoveExistingProducts', 1550), ('LaunchConditions', 1390)]:
         view = db.OpenView(f"UPDATE `InstallExecuteSequence` SET `Sequence`={number} WHERE `Action`='{action}'")
         view.Execute(None)
         view.Close()
     add('InstallExecuteSequence', [('CaptureUserSid', 'NOT STI_USERSID', 430),
-        ('ConfigureService', 'NOT REMOVE~="ALL"', 4100),
-        ('ConfigureRecovery', 'NOT REMOVE~="ALL"', 5850)])
+        ('ConfigureService', 'NOT REMOVE~="ALL"', 4100)])
     add('InstallUISequence', [('CaptureUserSid', 'NOT STI_USERSID', 430),
         ('ConfigurationDialog', 'NOT REMOVE~="ALL"', 1290)])
     dialog = msilib.Dialog(db, 'ConfigurationDialog', 50, 50, 400, 250, 3,
