@@ -1,1229 +1,560 @@
+{% from 'components/icons.html' import icon %}
 <!DOCTYPE html>
-<html lang="pt-BR" data-theme="dark" data-accent="violet">
+<html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>STI Command Center</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-:root{
-  color-scheme:dark;
-  --bg:#0A0A0E;--bg-2:#101016;--surface:#15151C;--surface-2:#1C1C25;--surface-3:#272732;
-  --line:rgba(255,255,255,.08);--line-2:rgba(255,255,255,.17);
-  --text:#F2F1F7;--muted:#9C9AAE;--faint:#67657C;
-  --accent:#A78BFA;--accent-ink:#1A0E40;--ok:#3DDC97;--bad:#FF5C70;--warn:#FFB938;
-  --shadow:0 24px 60px -24px rgba(0,0,0,.8);
-  --glass:rgba(21,21,28,.76);
-  --d:'Bricolage Grotesque','IBM Plex Sans',system-ui,sans-serif;
-  --b:'IBM Plex Sans',system-ui,sans-serif;
-  --m:'IBM Plex Mono',ui-monospace,Menlo,monospace;
-  --r:18px;
-}
-:root[data-theme=light]{
-  color-scheme:light;
-  --bg:#F3F2F7;--bg-2:#ECEBF2;--surface:#FFFFFF;--surface-2:#F6F5FA;--surface-3:#EAE8F1;
-  --line:rgba(20,18,40,.09);--line-2:rgba(20,18,40,.2);
-  --text:#16151D;--muted:#5E5C70;--faint:#8D8B9F;
-  --ok:#12935F;--bad:#D6314A;--warn:#B86F00;
-  --shadow:0 24px 50px -28px rgba(30,20,80,.35);
-  --glass:rgba(255,255,255,.8);
-}
-:root[data-accent=violet]{--accent:#A78BFA;--accent-ink:#1A0E40}
-:root[data-accent=blue]{--accent:#6CA8FF;--accent-ink:#06193A}
-:root[data-accent=rose]{--accent:#FF7AB6;--accent-ink:#3A0620}
-:root[data-accent=mono]{--accent:#E8E8F0;--accent-ink:#15151B}
-:root[data-theme=light][data-accent=violet]{--accent:#6D4AE8;--accent-ink:#fff}
-:root[data-theme=light][data-accent=blue]{--accent:#1F63D8;--accent-ink:#fff}
-:root[data-theme=light][data-accent=rose]{--accent:#D6246E;--accent-ink:#fff}
-:root[data-theme=light][data-accent=mono]{--accent:#23232B;--accent-ink:#fff}
-*{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth}
-body{font-family:var(--b);background:var(--bg);color:var(--text);min-height:100vh;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(1000px 520px at 82% -12%,color-mix(in srgb,var(--accent) 14%,transparent),transparent 70%),
-  radial-gradient(color-mix(in srgb,var(--text) 6%,transparent) 1px,transparent 1px) 0 0/26px 26px}
-button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;background:none;border:0}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
-.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.mono{font-family:var(--m);font-size:.92em}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-
-/* layout */
-.app{position:relative;z-index:1;display:grid;grid-template-columns:272px minmax(0,1fr);min-height:100vh}
-.side{position:sticky;top:0;height:100vh;padding:22px 16px 18px;display:flex;flex-direction:column;gap:18px;border-right:1px solid var(--line);background:linear-gradient(180deg,var(--bg-2),transparent);overflow-y:auto}
-.brand{display:flex;align-items:center;gap:12px;padding:0 6px}
-.mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,var(--accent),color-mix(in srgb,var(--accent) 55%,#000));color:var(--accent-ink);box-shadow:0 10px 30px -10px var(--accent)}
-.mark .ic{width:24px;height:24px;stroke-width:2}
-.brand b{font-family:var(--d);font-size:22px;letter-spacing:-.02em;display:block;line-height:1.1}
-.brand span{font-size:12px;color:var(--muted)}
-.clock{padding:14px 16px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-.clock time{font-family:var(--d);font-weight:600;font-size:30px;letter-spacing:-.02em;display:block;line-height:1.1;font-variant-numeric:tabular-nums}
-.clock span{font-size:12px;color:var(--muted)}
-.nav{position:relative;display:flex;flex-direction:column;gap:2px}
-.nav-ind{position:absolute;left:0;right:0;height:42px;border-radius:12px;background:var(--surface-3);border:1px solid var(--line-2);transition:transform .4s cubic-bezier(.3,1.2,.4,1),height .3s;z-index:0}
-.nav-i{position:relative;z-index:1;display:flex;align-items:center;gap:12px;height:42px;padding:0 12px;border-radius:12px;color:var(--muted);text-align:left;transition:color .2s}
-.nav-i:hover{color:var(--text)}
-.nav-i[aria-current=page]{color:var(--text)}
-.nav-i[aria-current=page] .ic{color:var(--accent)}
-.nav-i .n{margin-left:auto;font:500 11px var(--m);padding:2px 7px;border-radius:99px;background:color-mix(in srgb,var(--bad) 20%,transparent);color:var(--bad)}
-.nav-title{font-size:12px;color:var(--faint);padding:0 12px;margin-bottom:-8px}
-.quick{margin-top:auto;display:grid;gap:8px;padding:14px;border-radius:16px;background:var(--surface);border:1px solid var(--line)}
-.quick div{display:flex;align-items:center;gap:10px;color:var(--muted)}
-.quick strong{margin-left:auto;font-family:var(--d);font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 20%,transparent)}
-.dot.bad{background:var(--bad);box-shadow:0 0 0 3px color-mix(in srgb,var(--bad) 20%,transparent)}
-.dot.warn{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 20%,transparent)}
-
-.main{min-width:0;display:flex;flex-direction:column}
-.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;padding:14px 28px;background:var(--glass);backdrop-filter:blur(18px) saturate(1.3);border-bottom:1px solid var(--line)}
-.search{flex:1;max-width:560px;position:relative}
-.search .ic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--faint)}
-.search input{width:100%;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--surface);padding:0 56px 0 42px;transition:border-color .2s,box-shadow .2s}
-.search input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
-.kbd{font:500 11px var(--m);color:var(--faint);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px;background:var(--surface-2)}
-.search .kbd{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
-.acts{margin-left:auto;display:flex;gap:8px;align-items:center}
-.btn{height:42px;display:inline-flex;align-items:center;gap:8px;padding:0 15px;border-radius:13px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-weight:500;transition:transform .15s,border-color .2s,background .2s}
-.btn:hover{border-color:var(--line-2);background:var(--surface-2)}
-.btn:active{transform:scale(.97)}
-.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent;font-weight:600}
-.btn.pri:hover{filter:brightness(1.08);background:var(--accent)}
-.btn.sm{height:34px;padding:0 12px;border-radius:10px;font-size:13px}
-.btn.icon{width:42px;padding:0;justify-content:center;position:relative}
-.btn[disabled]{opacity:.45;cursor:not-allowed}
-.badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:99px;background:var(--bad);color:#fff;font:600 11px var(--m);display:grid;place-items:center;padding:0 5px;border:2px solid var(--bg)}
-.badge[hidden]{display:none}
-.menu-btn{display:none}
-
-.content{padding:28px;display:flex;flex-direction:column;gap:22px;max-width:1640px;width:100%}
-.view{display:none}
-.view.on{display:flex;flex-direction:column;gap:22px;animation:vin .35s ease}
-@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.vhead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.vhead h2{font-family:var(--d);font-size:clamp(26px,3vw,38px);letter-spacing:-.03em;line-height:1.1;font-weight:700}
-.vhead p{color:var(--muted);margin-top:4px;max-width:62ch}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:20px;position:relative}
-.card h3{font-family:var(--d);font-size:18px;letter-spacing:-.01em;font-weight:600}
-.card .sub{color:var(--muted);font-size:13px;margin-top:2px}
-.chead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}
-
-/* kpis */
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.kpi{text-align:left;padding:18px 20px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .2s,border-color .25s,box-shadow .25s}
-.kpi:hover{transform:translateY(-2px);border-color:var(--line-2)}
-.kpi[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 1px var(--c),0 18px 40px -22px var(--c)}
-.kpi .l{color:var(--muted);display:flex;align-items:center;gap:8px}
-.kpi .l .ic{color:var(--c)}
-.kpi .v{font-family:var(--d);font-weight:700;font-size:42px;letter-spacing:-.04em;line-height:1.1;margin-top:10px;font-variant-numeric:tabular-nums}
-.kpi .v small{font-size:20px;color:var(--muted);font-weight:500;margin-left:3px}
-.kpi .s{color:var(--faint);font-size:12.5px}
-.kpi svg.sp{position:absolute;right:0;bottom:0;width:55%;height:54px;opacity:.9}
-
-/* radar */
-.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(300px,.9fr);gap:14px}
-.tip{position:absolute;z-index:3;pointer-events:none;padding:10px 12px;border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line-2);box-shadow:var(--shadow);font-size:12.5px;opacity:0;transition:opacity .12s;white-space:nowrap}
-.tip.on{opacity:1}
-.tip b{font-family:var(--d);font-size:14px;display:block}
-.stack{display:flex;flex-direction:column;gap:14px}
-.ring-row{display:flex;align-items:center;gap:20px}
-.ring{position:relative;width:128px;height:128px;flex:none}
-.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
-.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
-.ring .tr{stroke:var(--surface-3)}
-.ring .fg{stroke:var(--ok);transition:stroke-dashoffset 1.2s cubic-bezier(.2,.8,.2,1),stroke .4s}
-.ring .t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
-.ring .t b{font-family:var(--d);font-size:28px;letter-spacing:-.03em;line-height:1}
-.ring .t span{font-size:11.5px;color:var(--muted)}
-.hbars{flex:1;display:grid;gap:12px}
-.hrow .tl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-bottom:5px}
-.hrow .tl b{color:var(--text);font-weight:600}
-.track{height:6px;border-radius:9px;background:var(--surface-3);overflow:hidden}
-.track i{display:block;height:100%;border-radius:9px;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--c,var(--ok)) 16%,transparent);color:var(--c,var(--ok));white-space:nowrap}
-.pill.bad{--c:var(--bad)}.pill.warn{--c:var(--warn)}.pill.mut{--c:var(--muted)}
-.segs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
-.seg{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:14px 16px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);text-align:left;transition:border-color .2s,transform .2s}
-.seg:hover{border-color:var(--line-2);transform:translateY(-2px)}
-.seg b{font-weight:600}
-.seg small{color:var(--muted);font-size:12px;display:block}
-.seg .cnt{font-family:var(--d);font-size:20px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
-.seg .cnt small{display:inline;font-size:13px}
-.stk{grid-column:1/-1;height:5px;border-radius:9px;overflow:hidden;display:flex;gap:2px;background:var(--surface-3)}
-.stk i{display:block;height:100%;transition:flex-grow .8s}
-
-/* devices */
-.dev-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;margin-bottom:14px}
-.chips{display:flex;gap:6px;flex-wrap:wrap}
-.chip{height:34px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:500;transition:.2s}
-.chip:hover{color:var(--text);border-color:var(--line-2)}
-.chip[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}
-.chip .dot{width:8px;height:8px;box-shadow:none}
-.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:16px}
-.filters label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
-.filters select,.field input,.field select,.field textarea{height:38px;min-width:150px;border-radius:11px;border:1px solid var(--line);background:var(--surface-2);padding:0 10px;color:var(--text)}
-.filters select:focus,.field input:focus,.field select:focus,.field textarea:focus{outline:0;border-color:var(--accent)}
-.count{margin-left:auto;color:var(--muted);font-size:13px;align-self:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(268px,1fr));gap:12px}
-.group-h{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-family:var(--d);font-weight:600;font-size:15px;margin-top:8px}
-.group-h::after{content:"";flex:1;height:1px;background:var(--line)}
-.group-h span{color:var(--muted);font:500 12px var(--m)}
-.dev{--mx:50%;--my:50%;text-align:left;display:flex;flex-direction:column;gap:12px;padding:15px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .2s,border-color .25s;animation:cin .4s both}
-@keyframes cin{from{opacity:0;transform:scale(.97)}}
-.dev::before{content:"";position:absolute;inset:0;background:radial-gradient(240px circle at var(--mx) var(--my),color-mix(in srgb,var(--accent) 16%,transparent),transparent 60%);opacity:0;transition:opacity .3s;pointer-events:none}
-.dev:hover{transform:translateY(-3px);border-color:var(--line-2)}
-.dev:hover::before{opacity:1}
-.dev.off{border-color:color-mix(in srgb,var(--bad) 40%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--bad) 8%,var(--surface-2)),var(--surface-2))}
-.dev.att{border-color:color-mix(in srgb,var(--warn) 35%,transparent)}
-.dev-top{display:flex;align-items:center;gap:11px}
-.os{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c);flex:none}
-.os .ic{width:20px;height:20px}
-.dev-id{min-width:0;flex:1}
-.dev-id b{display:block;font-family:var(--d);font-weight:600;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dev-id span{color:var(--muted);font-size:12.5px}
-.dev-meta{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12.5px}
-.dev-meta span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dev-foot{display:flex;align-items:center;gap:10px}
-.dev-foot svg.sp{flex:1;height:26px;min-width:0}
-.dev-foot .lat{font:500 12.5px var(--m);min-width:48px;text-align:right}
-.net{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--c) 15%,transparent);color:var(--c)}
-.net .ic{width:15px;height:15px}
-.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:44px 0}
-.empty b{display:block;color:var(--text);font-family:var(--d);font-size:18px;margin-bottom:4px}
-
-/* ports + mapping + updates + history */
-.ports{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.port{padding:14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
-.port b{font-family:var(--d);font-size:22px}
-.port span{display:block;color:var(--muted);font-size:12.5px}
-.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.ipgrid{display:grid;grid-template-columns:repeat(32,1fr);gap:3px}
-.ipc{aspect-ratio:1;border-radius:3px;background:var(--surface-3);opacity:.55;border:0;padding:0;transition:transform .15s}
-.ipc.k{opacity:1;cursor:pointer}
-.ipc.k.on{background:var(--ok)}.ipc.k.of{background:var(--bad);animation:bl 1.4s infinite}.ipc.k.at{background:var(--warn)}
-.ipc.k:hover{transform:scale(1.9);z-index:2;position:relative}
-@keyframes bl{50%{opacity:.4}}
-.ipread{margin-top:12px;color:var(--muted);font-size:12.5px;min-height:20px}
-.ipread b{color:var(--text)}
-.tbl{width:100%;border-collapse:collapse}
-.tbl th{text-align:left;font-weight:500;color:var(--muted);font-size:12.5px;padding:8px 12px;border-bottom:1px solid var(--line)}
-.tbl td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
-.tbl tr:last-child td{border:0}
-.tbl .track{min-width:110px}
-.tbl-wrap{overflow-x:auto}
-.hist{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(320px,.85fr);gap:14px}
-.chart-box{position:relative;height:320px}
-#hist{width:100%;height:100%;display:block}
-.logl{display:flex;flex-direction:column;max-height:420px;overflow-y:auto;margin-top:12px}
-.lg{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
-.lg:hover{background:var(--surface-2)}
-.lg.new{animation:flash 2.2s}
-@keyframes flash{from{background:color-mix(in srgb,var(--accent) 25%,transparent)}}
-.lg .dot{margin-top:6px}
-.lg time{font:400 12px var(--m);color:var(--faint);white-space:nowrap}
-.lg p{font-size:13.5px}
-.segctl{display:inline-flex;padding:3px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
-.segctl button{height:30px;padding:0 14px;border-radius:9px;color:var(--muted);font-weight:500;font-size:13px}
-.segctl button[aria-pressed=true]{background:var(--surface-3);color:var(--text)}
-
-/* overlays */
-.ov{position:fixed;inset:0;z-index:60;background:rgba(3,6,10,.6);backdrop-filter:blur(8px);display:grid;place-items:center;padding:18px;opacity:0;pointer-events:none;transition:opacity .25s}
-.ov.open{opacity:1;pointer-events:auto}
-.modal{width:min(880px,100%);max-height:calc(100vh - 36px);overflow-y:auto;border-radius:24px;background:var(--surface);border:1px solid var(--line-2);box-shadow:var(--shadow);padding:24px;transform:translateY(18px) scale(.97);transition:transform .35s cubic-bezier(.2,1.1,.3,1)}
-.ov.open .modal{transform:none}
-.mtop{display:flex;align-items:center;gap:14px;margin-bottom:18px}
-.mtop .os{width:52px;height:52px;border-radius:16px}
-.mtop .os .ic{width:26px;height:26px}
-.mtop h3{font-family:var(--d);font-size:26px;letter-spacing:-.02em;line-height:1.15}
-.mtop p{color:var(--muted)}
-.mtop .x{margin-left:auto}
-.sumr{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
-.sumr div{padding:12px 14px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line)}
-.sumr span{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px}
-.sumr span .ic{width:14px;height:14px}
-.sumr strong{display:block;font-family:var(--d);font-size:16px;margin-top:2px}
-.note{padding:11px 14px;border-radius:12px;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--muted);font-size:13px;margin-bottom:14px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
-.box{padding:16px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line)}
-.box h4{font-family:var(--d);font-size:15px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
-.box h4 .ic{color:var(--accent)}
-.kv{display:grid;gap:9px}
-.kv div{display:flex;justify-content:space-between;gap:14px;font-size:13px}
-.kv span{color:var(--muted)}
-.kv strong{font-weight:500;text-align:right;word-break:break-word}
-.res{display:grid;gap:14px}
-.res .tl{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
-.res .tl span{display:flex;align-items:center;gap:7px;color:var(--muted)}
-.res .tl .ic{width:15px;height:15px}
-.org{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:12px 0}
-.field{display:grid;gap:5px;font-size:12px;color:var(--muted)}
-.field input,.field select,.field textarea{width:100%}
-.field textarea{height:70px;padding:8px 10px;resize:vertical}
-.mact{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
-.mact .btn{flex:1;justify-content:center;min-width:130px}
-.btn.danger[data-armed="1"]{background:var(--bad);color:#fff;border-color:transparent}
-.btn.restart[data-armed="1"]{background:var(--warn);color:#1b1100;border-color:transparent}
-.msgrow{display:none;gap:8px;margin-top:12px;align-items:flex-end}
-.msgrow.on{display:flex}
-.msgrow .field{flex:1}
-
-.drawer{position:fixed;z-index:50;top:68px;right:28px;width:min(400px,calc(100vw - 24px));max-height:70vh;display:flex;flex-direction:column;border-radius:20px;background:var(--surface);border:1px solid var(--line-2);box-shadow:var(--shadow);opacity:0;transform:translateY(-10px) scale(.98);pointer-events:none;transition:.25s}
-.drawer.open{opacity:1;transform:none;pointer-events:auto}
-.drawer header{display:flex;justify-content:space-between;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
-.drawer header b{font-family:var(--d);font-size:16px}
-.drawer header p{font-size:12px;color:var(--muted)}
-.drawer .body{overflow-y:auto;padding:8px}
-.ni{display:grid;grid-template-columns:auto 1fr;gap:12px;width:100%;text-align:left;padding:11px 12px;border-radius:12px}
-.ni:hover{background:var(--surface-2)}
-.ni.unread{background:color-mix(in srgb,var(--accent) 7%,transparent)}
-.ni p{font-size:13.5px}.ni time{font:400 11.5px var(--m);color:var(--faint)}
-.drawer footer{padding:10px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:12.5px}
-.sound{padding:18px;display:grid;gap:14px}
-.sound input[type=range]{width:100%;accent-color:var(--accent)}
-.sound .row{display:flex;gap:8px;flex-wrap:wrap}
-.sound .cur{padding:12px;border-radius:12px;background:var(--surface-2);font-size:13px}
-.sound .cur span{color:var(--muted);display:block;font-size:12px}
-.toasts{position:fixed;z-index:90;bottom:22px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
-.toast{display:flex;align-items:center;gap:10px;padding:11px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-weight:500;box-shadow:var(--shadow);animation:tin .35s cubic-bezier(.2,1.2,.3,1)}
-.toast i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
-.toast.bad i{background:var(--bad)}.toast.warn i{background:var(--warn)}
-@keyframes tin{from{opacity:0;transform:translateY(14px) scale(.95)}}
-.pal{align-items:start;padding-top:12vh}
-.pal .modal{width:min(620px,100%);padding:0;overflow:hidden}
-.pal input{width:100%;height:58px;border:0;border-bottom:1px solid var(--line);background:transparent;padding:0 22px;font-size:16px}
-.pal input:focus{outline:0}
-.pal ul{list-style:none;max-height:50vh;overflow-y:auto;padding:8px}
-.pal li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:11px;cursor:pointer;color:var(--muted)}
-.pal li .ic{color:var(--faint)}
-.pal li b{color:var(--text);font-weight:500}
-.pal li small{margin-left:auto;font:400 12px var(--m);color:var(--faint)}
-.pal li[aria-selected=true]{background:var(--surface-3)}
-.pal li[aria-selected=true] .ic{color:var(--accent)}
-.pal .grp{font-size:11.5px;color:var(--faint);padding:8px 12px 2px;cursor:default}
-
-/* mapa por sala */
-.scan-pill{display:none;flex-direction:column;gap:6px;min-width:230px;padding:9px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line-2);font-size:12.5px}
-.scan-pill.on{display:flex}
-.scan-pill .bar{height:4px;border-radius:9px;background:var(--surface-3);overflow:hidden}
-.scan-pill .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
-.rwrap{position:relative}
-.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:10px}
-.room{padding:12px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;transition:border-color .2s}
-.room.has-off{border-color:color-mix(in srgb,var(--bad) 55%,transparent)}
-.room.has-att{border-color:color-mix(in srgb,var(--warn) 45%,transparent)}
-.room-h{display:grid;grid-template-columns:1fr auto;text-align:left;gap:0 8px;align-items:baseline}
-.room-h b{font-family:var(--d);font-size:15px;transition:color .2s}
-.room-h em{font:500 12px var(--m);font-style:normal;color:var(--muted)}
-.room-h span{grid-column:1/-1;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.room-h:hover b{color:var(--accent)}
-.chipgrid{display:flex;flex-wrap:wrap;gap:6px}
-.cell{--s:var(--ok);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:color-mix(in srgb,var(--s) 18%,transparent);color:var(--s);border:1px solid color-mix(in srgb,var(--s) 35%,transparent);transition:transform .15s,opacity .25s}
-.cell .ic{width:15px;height:15px}
-.cell.offline{--s:var(--bad);animation:bl 1.6s infinite}
-.cell.attention{--s:var(--warn)}
-.cell.dim{opacity:.18;animation:none}
-.cell:hover{transform:scale(1.18)}
-.cell.ping{animation:pingc .7s}
-@keyframes pingc{40%{transform:scale(1.4);background:var(--accent);color:var(--accent-ink)}}
-.rlegend{display:flex;gap:16px;flex-wrap:wrap;color:var(--muted);font-size:12.5px;margin-top:14px}
-.rlegend span{display:flex;align-items:center;gap:7px}
-.att-list{display:flex;flex-direction:column;gap:6px}
-.att{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;text-align:left;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid transparent;transition:.2s}
-.att:hover{border-color:var(--line-2);transform:translateX(3px)}
-.att b{display:block;font-family:var(--d);font-size:14px}
-.att div span{font-size:12.5px;color:var(--muted)}
-.att .os{width:34px;height:34px;border-radius:10px}
-.att .mono{font-size:12px;color:var(--faint)}
-.swatches{display:flex;gap:12px}
-.sw{width:46px;height:46px;border-radius:14px;background:var(--c);border:2px solid transparent;transition:transform .15s}
-.sw:hover{transform:scale(1.08)}
-.sw[aria-pressed=true]{border-color:var(--text);box-shadow:inset 0 0 0 3px var(--surface)}
-
-/* tv */
-.tvbar,.tvstack{display:none}
-body.tv .side,body.tv .top,body.tv .vhead,body.tv .kpis,body.tv .segs,body.tv .hero,body.tv .filters,body.tv .dev-head,body.tv .toasts{display:none}
-body.tv .app{grid-template-columns:1fr}
-body.tv .main{height:100vh}
-body.tv .content{padding:16px 22px 20px;max-width:none;flex:1;min-height:0;gap:14px;overflow:hidden}
-body.tv #view-overview.on{flex:1;min-height:0;gap:0;animation:none}
-body.tv #slot-overview{flex:1;min-height:0;display:flex}
-body.tv #devPanel{flex:1;display:flex;min-height:0;background:none;border:0;padding:0}
-body.tv .grid{flex:1;display:grid;gap:10px;min-height:0;overflow:hidden;align-content:stretch}
-body.tv .tvbar{display:flex;align-items:center;gap:28px;flex:none}
-body.tv .tvbar .live{display:flex;align-items:center;gap:12px;font-family:var(--d);font-size:26px;font-weight:700}
-body.tv .tvbar .tel{display:flex;gap:30px;margin-left:auto;font-size:18px;color:var(--muted);align-items:baseline}
-body.tv .tvbar .tel b{font-family:var(--d);font-size:36px;color:var(--text);margin-right:8px}
-body.tv .tvbar time{font-family:var(--d);font-size:38px;font-weight:600;font-variant-numeric:tabular-nums}
-.tvc{--sc:var(--ok);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7em;padding:.7em .8em .7em 1em;border-radius:.9em;text-align:left;background:var(--surface);border:1px solid var(--line);min-width:0;overflow:hidden;transition:transform .2s}
-.tvc:hover{transform:translateY(-2px)}
-.tvc::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:.25em;border-radius:0 .2em .2em 0;background:var(--sc)}
-.tvc .os{width:2.2em;height:2.2em;border-radius:.65em}
-.tvc .os .ic{width:1.25em;height:1.25em}
-.tvc .tvm{min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.tvc b{font-family:var(--d);font-size:1.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tvc .tl2{font-size:.74em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tvc .val{font-family:var(--d);font-weight:700;font-size:1.1em;color:var(--sc);text-align:right;line-height:1.1}
-.tvc .val small{font-size:.5em;color:var(--muted);margin-left:.2em;font-weight:500}
-.tvc .tvnet{display:block;font-style:normal;color:var(--bad)}
-.tvc .tvnet .ic{width:.8em;height:.8em}
-.tvc.attention{border-color:color-mix(in srgb,var(--warn) 55%,transparent);--sc:var(--warn)}
-.tvc.offline{--sc:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--surface));border-color:var(--bad);animation:tvp 1.8s infinite}
-@keyframes tvp{50%{box-shadow:0 0 0 .35em color-mix(in srgb,var(--bad) 22%,transparent)}}
-body.tv .tvstack{display:flex;position:fixed;right:26px;bottom:26px;z-index:80;flex-direction:column;gap:10px;width:min(430px,92vw)}
-.tvn{padding:16px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--bad);box-shadow:0 0 0 1px var(--bad),var(--shadow);animation:tin .4s both}
-.tvn.ok{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok),var(--shadow)}
-.tvn b{font-family:var(--d);font-size:20px;display:block}
-
-@media (max-width:1180px){.hero,.hist{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.segs{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:900px){
-  .app{grid-template-columns:1fr}
-  .side{position:fixed;z-index:70;left:0;width:290px;transform:translateX(-102%);transition:transform .35s;background:var(--bg-2)}
-  body.nav-open .side{transform:none}
-  .menu-btn{display:inline-flex}
-  .top{padding:12px 16px;flex-wrap:wrap}.content{padding:18px 16px}
-  .maps,.two{grid-template-columns:1fr}.sumr{grid-template-columns:repeat(2,1fr)}
-  .acts .lbl{display:none}.btn:not(.icon):not(.sm){padding:0 12px}
-}
-@media (max-width:560px){.kpis{grid-template-columns:1fr 1fr}.kpi .v{font-size:32px}.ipgrid{grid-template-columns:repeat(16,1fr)}.search{order:5;flex-basis:100%;max-width:none}}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-
-/* navegação flutuante: ícones, expande ao passar o mouse */
-.lb{white-space:nowrap}
-@media (min-width:901px){
-  .app{grid-template-columns:minmax(0,1fr)}
-  .main{padding-left:92px}
-  .side{position:fixed;left:14px;top:14px;bottom:14px;height:auto;width:64px;z-index:40;padding:14px 7px;gap:12px;
-    border:1px solid var(--line-2);border-radius:24px;background:var(--glass);backdrop-filter:blur(20px) saturate(1.3);
-    box-shadow:var(--shadow);overflow:hidden;transition:width .4s cubic-bezier(.2,.9,.3,1),box-shadow .3s}
-  .side:hover,.side:focus-within{width:262px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6),0 0 0 1px var(--line-2)}
-  .brand{padding:0 1px;gap:12px}
-  .brand .bt,.nav-i .lb,.quick .lb{transition:opacity .25s .05s}
-  .side:not(:hover):not(:focus-within) .bt,
-  .side:not(:hover):not(:focus-within) .nav-i .lb,
-  .side:not(:hover):not(:focus-within) .quick .lb{opacity:0;transition-delay:0s}
-  .nav-i{padding:0 14px}
-  .nav-i .n{position:absolute;top:3px;left:28px;margin:0;min-width:16px;padding:0 4px;font-size:10px;text-align:center}
-  .side:hover .nav-i .n,.side:focus-within .nav-i .n{top:50%;left:auto;right:10px;transform:translateY(-50%);font-size:11px;padding:2px 7px}
-  .clock{max-height:0;padding:0 16px;border-width:0;opacity:0;overflow:hidden;transition:max-height .35s,padding .35s,opacity .25s,border-width .35s}
-  .side:hover .clock,.side:focus-within .clock{max-height:96px;padding:14px 16px;border-width:1px;opacity:1}
-  .quick{margin-top:auto;padding:12px 6px}
-  .side:not(:hover):not(:focus-within) .quick div{justify-content:center;gap:5px}
-  .side:not(:hover):not(:focus-within) .quick .lb{display:none}
-  .side:not(:hover):not(:focus-within) .quick strong{margin-left:0;font-size:15px}
-  body.tv .main{padding-left:0}
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STI • Command Center Premium</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="/static/vendor/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/painel.css">
+  <link rel="stylesheet" href="/static/command-center.css?v=20261203-2">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
-<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
-<symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
-<symbol id="i-network" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
-<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></symbol>
-<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
-<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></symbol>
-<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
-<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
-<symbol id="i-scan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 19 5"/></symbol>
-<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
-<symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
-<symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></symbol>
-<symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
-<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
-<symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
-<symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01M8 11a6 6 0 0 1 8 0M5.5 8a10 10 0 0 1 13 0"/></symbol>
-<symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></symbol>
-<symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></symbol>
-<symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 20h20"/></symbol>
-<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
-<symbol id="i-memory" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M6 17v3M10 17v3M14 17v3M18 17v3M6 11h.01M10 11h.01"/></symbol>
-<symbol id="i-disk" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
-<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"/></symbol>
-<symbol id="i-message" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
-<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
-<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
-<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01M2 9a15 15 0 0 1 20 0"/></symbol>
-<symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 5-2.7M8.5 16a5 5 0 0 1 7 0M12 20h.01M2 9a15 15 0 0 1 4-2.8M3 3l18 18M17 10a10 10 0 0 1 2 2.5M22 9a15 15 0 0 0-8.5-3.9"/></symbol>
-<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
-<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
-<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
-<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
-<symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2 2 0 0 0 0-4"/></symbol>
-<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
-</defs></svg>
+  <div class="layout">
+    <aside class="sidebar command-rail" id="adminSidebar" aria-label="Navegação principal">
+      <div class="sidebar-shell rail-shell">
+      <div class="brand rail-brand">
+        <div class="logo-badge">
+          <img src="/static/logo.png" alt="Logo STI">
+          <svg class="logo-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+            <rect x="3" y="4" width="18" height="12" rx="2"></rect>
+            <path d="M8 20h8"></path>
+            <path d="M12 16v4"></path>
+            <path d="M7 8h.01"></path>
+            <path d="M11 8h6"></path>
+            <path d="M7 11h10"></path>
+          </svg>
+        </div>
+        <div class="brand-title-wrap">
+          <h1>Setor de Tecnologia da Informação</h1>
+        </div>
+      </div>
 
-<div class="app">
-<aside class="side" id="side" aria-label="Navegação principal">
-  <div class="brand">
-    <div class="mark"><svg class="ic"><use href="#i-scan"/></svg></div>
-    <div class="bt"><b>STI</b><span>Tecnologia da Informação</span></div>
-  </div>
-  <nav class="nav" id="nav">
-    <span class="nav-ind" id="navInd"></span>
-    <button class="nav-i" data-view="overview"><svg class="ic"><use href="#i-grid"/></svg><span class="lb">Visão geral</span></button>
-    <button class="nav-i" data-view="116"><svg class="ic"><use href="#i-globe"/></svg><span class="lb">Faixa de IP 116</span><span class="n" hidden></span></button>
-    <button class="nav-i" data-view="117"><svg class="ic"><use href="#i-globe"/></svg><span class="lb">Faixa de IP 117</span><span class="n" hidden></span></button>
-    <button class="nav-i" data-view="118"><svg class="ic"><use href="#i-globe"/></svg><span class="lb">Faixa de IP 118</span><span class="n" hidden></span></button>
-    <button class="nav-i" data-view="119"><svg class="ic"><use href="#i-server"/></svg><span class="lb">Servidores 119</span><span class="n" hidden></span></button>
-    <button class="nav-i" data-view="mapping"><svg class="ic"><use href="#i-network"/></svg><span class="lb">Mapeamento</span></button>
-    <button class="nav-i" data-view="updates"><svg class="ic"><use href="#i-refresh"/></svg><span class="lb">Atualizações</span></button>
-    <button class="nav-i" data-view="history"><svg class="ic"><use href="#i-history"/></svg><span class="lb">Histórico</span></button>
-  </nav>
-  <div class="clock"><time id="clk">00:00:00</time><span id="clkd">--</span></div>
-  <div class="quick" aria-label="Resumo rápido">
-    <div><span class="dot"></span><span class="lb">Online</span><strong id="qOn">0</strong></div>
-    <div><span class="dot bad"></span><span class="lb">Offline</span><strong id="qOff">0</strong></div>
-    <div><span class="dot warn"></span><span class="lb">Latência alta</span><strong id="qAtt">0</strong></div>
-  </div>
-</aside>
+      <div class="date-time-box rail-clock">
+        <span class="date-label">Hora e Data</span>
+        <div class="time-live" id="liveTime">00:00:00</div>
+        <div class="date-live" id="liveDate">--</div>
+      </div>
 
-<div class="main">
-<header class="top">
-  <button class="btn icon menu-btn" id="btnMenu" aria-label="Abrir navegação"><svg class="ic"><use href="#i-menu"/></svg></button>
-  <div class="search">
-    <svg class="ic"><use href="#i-search"/></svg>
-    <input id="q" type="search" placeholder="Buscar máquina, IP, setor ou responsável" aria-label="Buscar no inventário" autocomplete="off">
-    <span class="kbd">/</span>
-  </div>
-  <div class="acts">
-    <button class="btn" id="btnPal" title="Paleta de comandos"><svg class="ic"><use href="#i-zap"/></svg><span class="lbl">Comandos</span><span class="kbd lbl">Ctrl K</span></button>
-    <button class="btn" id="btnCsv"><svg class="ic"><use href="#i-download"/></svg><span class="lbl">Exportar CSV</span></button>
-    <button class="btn pri" id="btnScan"><svg class="ic"><use href="#i-scan"/></svg><span class="lbl">Escanear rede</span></button>
-    <button class="btn icon" id="btnBell" aria-label="Notificações" aria-expanded="false"><svg class="ic"><use href="#i-bell"/></svg><span class="badge" id="bellBadge" hidden>0</span></button>
-    <button class="btn icon" id="btnSnd" aria-label="Som dos alertas" aria-expanded="false"><svg class="ic"><use href="#i-sound"/></svg></button>
-    <button class="btn icon" id="btnTv" aria-label="Modo TV" title="Modo TV (T)"><svg class="ic"><use href="#i-tv"/></svg></button>
-    <button class="btn icon" id="btnLook" aria-label="Aparência" aria-expanded="false" title="Cor de destaque"><svg class="ic"><use href="#i-palette"/></svg></button>
-    <button class="btn icon" id="btnTheme" aria-label="Alternar tema"><svg class="ic"><use href="#i-sun"/></svg></button>
-  </div>
-</header>
+      <div class="side-section-title rail-label">Navegação</div>
+      <nav class="nav-menu rail-menu" id="navMenu">
+        <button class="nav-item active" aria-current="page" data-view="overview"><span class="nav-icon">{{ icon('grid') }}</span><span>Visão Geral</span></button>
+        <button class="nav-item" data-view="116"><span class="nav-icon">{{ icon('globe') }}</span><span>Faixa de IP 116</span></button>
+        <button class="nav-item" data-view="117"><span class="nav-icon">{{ icon('globe') }}</span><span>Faixa de IP 117</span></button>
+        <button class="nav-item" data-view="118"><span class="nav-icon">{{ icon('globe') }}</span><span>Faixa de IP 118</span></button>
+        <button class="nav-item" data-view="119"><span class="nav-icon">{{ icon('monitor') }}</span><span>Rede Servidor 119</span></button>
+        <button class="nav-item" data-view="mapping"><span class="nav-icon">{{ icon('network') }}</span><span>Mapeamento</span></button>
+        <button class="nav-item" data-view="rooms"><span class="nav-icon">{{ icon('grid') }}</span><span>Mapa por sala</span></button>
+        <button class="nav-item" data-view="updates"><span class="nav-icon">{{ icon('refresh') }}</span><span>Atualizações</span></button>
+        <button class="nav-item" data-view="history"><span class="nav-icon">{{ icon('history') }}</span><span>Histórico de Log</span></button>
+      </nav>
+      </div>
 
-<main class="content" id="content">
-  <div class="tvbar">
-    <div class="live"><span class="dot"></span>STI · Monitoramento</div>
-    <div class="tel"><span><b id="tvPct">0%</b>disponível</span><span><b id="tvOn">0</b>online</span><span><b id="tvOff">0</b>offline</span><span><b id="tvAtt">0</b>atenção</span></div>
-    <time id="tvClk">--:--:--</time>
-    <button class="btn" id="tvExit"><svg class="ic"><use href="#i-close"/></svg>Sair do modo TV</button>
-  </div>
+      <div class="side-section-title rail-label">Resumo da rede</div>
+      <div class="mini-stats rail-summary">
+        <div class="mini-stat">
+          <div class="left"><span>{{ icon('check') }}</span><span>Online</span></div>
+          <div class="value" id="sideOnline">0</div>
+        </div>
+        <div class="mini-stat">
+          <div class="left"><span>{{ icon('power') }}</span><span>Offline</span></div>
+          <div class="value" id="sideOffline">0</div>
+        </div>
+        <div class="mini-stat">
+          <div class="left"><span>{{ icon('pulse') }}</span><span>Latência Alta</span></div>
+          <div class="value" id="sideHighLatency">0</div>
+        </div>
+      </div>
+    </aside>
 
-  <!-- VISÃO GERAL -->
-  <section class="view" id="view-overview">
-    <div class="vhead"><div><h2>Sua rede agora</h2><p id="ovLine">Lendo a rede…</p></div></div>
-    <div class="kpis" id="kpis">
-      <button class="kpi" data-status="all" aria-pressed="true" style="--c:var(--accent)"><div class="l"><svg class="ic"><use href="#i-grid"/></svg>Total mapeado</div><div class="v" id="kTotal">0</div><div class="s">dispositivos no inventário</div><svg class="sp" id="spTotal"></svg></button>
-      <button class="kpi" data-status="online" aria-pressed="false" style="--c:var(--ok)"><div class="l"><svg class="ic"><use href="#i-check"/></svg>Online</div><div class="v" id="kOn">0</div><div class="s">respondendo normalmente</div><svg class="sp" id="spOn"></svg></button>
-      <button class="kpi" data-status="offline" aria-pressed="false" style="--c:var(--bad)"><div class="l"><svg class="ic"><use href="#i-power"/></svg>Offline</div><div class="v" id="kOff">0</div><div class="s">sem resposta</div><svg class="sp" id="spOff"></svg></button>
-      <button class="kpi" data-status="attention" aria-pressed="false" style="--c:var(--warn)"><div class="l"><svg class="ic"><use href="#i-pulse"/></svg>Latência média</div><div class="v" id="kLat">0<small>ms</small></div><div class="s" id="kLatS">acima de 100 ms: 0</div><svg class="sp" id="spLat"></svg></button>
+    <button type="button" id="navBackdrop" class="nav-backdrop" aria-label="Fechar navegação" hidden></button>
+    <main class="content" id="adminContent" tabindex="-1">
+      <header class="command-topbar">
+        <div class="toolbar">
+          <button type="button" id="btnMobileNav" class="toolbar-icon-btn mobile-navigation" aria-label="Abrir navegação" aria-expanded="false" aria-controls="adminSidebar">{{ icon('menu') }}</button>
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+            <input id="searchInput" type="text" placeholder="Buscar máquina, IP, setor ou responsável..." aria-label="Buscar no inventário" />
+          </div>
+          <div class="toolbar-actions">
+            <button class="tool-btn" id="btnExport" title="Exportar inventário CSV" aria-label="Exportar inventário CSV">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="M7 10l5 5 5-5"></path><path d="M12 15V3"></path></svg>
+              <span>Exportar CSV</span>
+            </button>
+            <button class="tool-btn primary" id="btnScan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4"></path><path d="M12 18v4"></path><path d="m4.93 4.93 2.83 2.83"></path><path d="m16.24 16.24 2.83 2.83"></path><path d="M2 12h4"></path><path d="M18 12h4"></path><path d="m4.93 19.07 2.83-2.83"></path><path d="m16.24 7.76 2.83-2.83"></path></svg>
+              <span>Escanear Rede</span>
+            </button>
+
+
+<!-- CENTRAL DE NOTIFICAÇÕES STI -->
+
+<div class="sti-notification-wrap">
+
+    <button
+        type="button"
+        id="btnNotifications"
+        class="toolbar-icon-btn"
+        title="Notificações da rede"
+        aria-label="Abrir notificações"
+        aria-expanded="false"
+    >
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+        >
+            <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/>
+            <path d="M10 21h4"/>
+        </svg>
+
+        <span
+            id="notificationBadge"
+            class="sti-notification-badge"
+            hidden
+        >
+            0
+        </span>
+
+    </button>
+
+    <div
+        class="sti-notification-panel"
+        id="notificationPanel"
+        hidden
+    >
+        <div class="sti-notification-header">
+
+            <div>
+                <strong>Central de Alertas</strong>
+                <p>Monitoramento em tempo real</p>
+            </div>
+
+            <button
+                type="button"
+                id="btnClearNotifications"
+                title="Limpar notificações"
+            >
+                Limpar
+            </button>
+
+        </div>
+
+        <div
+            class="sti-notification-list"
+            id="notificationList"
+        >
+            <p class="sti-notification-empty">
+                Nenhuma ocorrência recente.
+            </p>
+        </div>
+
+        <div class="sti-notification-footer">
+            <span id="notificationSummary">
+                Nenhuma notificação
+            </span>
+        </div>
+
     </div>
 
-    <div class="segs" id="segs"></div>
-    <div class="hero">
-      <article class="card">
-        <div class="chead"><div><h3>Mapa por sala</h3><p class="sub" id="roomsSub">Lendo a rede…</p></div>
-          <div class="scan-pill" id="scanPill"><span id="scanTxt">Escaneando…</span><div class="bar"><i id="scanBar"></i></div></div></div>
-        <div class="rwrap" id="rwrap"><div class="rooms" id="rooms"></div><div class="tip" id="tip"></div></div>
-        <div class="rlegend"><span><i class="dot"></i>Online</span><span><i class="dot warn"></i>Latência alta</span><span><i class="dot bad"></i>Offline</span><span>Cada quadrado é um equipamento. Toque na sala para filtrar a lista.</span></div>
-      </article>
-      <aside class="stack">
-        <article class="card">
-          <div class="chead"><div><h3>Saúde da rede</h3><p class="sub">Disponibilidade e dispositivos que pedem atenção.</p></div><span class="pill" id="hBadge">Estável</span></div>
-          <div class="ring-row">
-            <div class="ring"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div class="t"><b id="hPct">0%</b><span>disponível</span></div></div>
-            <div class="hbars">
-              <div class="hrow"><div class="tl"><span>Online</span><b id="hOn">0%</b></div><div class="track"><i id="bOn" style="background:var(--ok)"></i></div></div>
-              <div class="hrow"><div class="tl"><span>Offline</span><b id="hOff">0%</b></div><div class="track"><i id="bOff" style="background:var(--bad)"></i></div></div>
-              <div class="hrow"><div class="tl"><span>Latência alta</span><b id="hAtt">0%</b></div><div class="track"><i id="bAtt" style="background:var(--warn)"></i></div></div>
+</div>
+
+
+            <button class="toolbar-icon-btn" id="btnSound" title="Configurar som dos alertas" aria-label="Configurar som dos alertas" aria-controls="soundSettingsPanel" aria-expanded="false" aria-pressed="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.5 5.5a9 9 0 0 1 0 13"></path></svg>
+            </button>
+            <button class="toolbar-icon-btn" id="btnTv" title="Modo TV">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="13" rx="2"></rect><path d="m17 2-5 5-5-5"></path></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="content-scroll">
+        <section class="view active" id="view-overview">
+          <div class="tv-toolbar">
+            <div class="tv-heading"><span class="tv-live-dot"></span><div><strong>STI · Monitoramento</strong><span>Visão de toda a rede</span></div></div>
+            <div class="tv-telemetry" aria-label="Resumo operacional">
+              <span><i class="tv-telemetry-dot online"></i><b id="tvOnlineCount">0</b> online</span>
+              <span><i class="tv-telemetry-dot offline"></i><b id="tvOfflineCount">0</b> offline</span>
+              <span><i class="tv-telemetry-dot latency"></i><b id="tvLatencyCount">0</b> atenção</span>
+            </div>
+            <div class="tv-clock" role="timer" aria-label="Relógio local"><time id="tvLiveTime">--:--:--</time><span id="tvLiveDate"></span></div>
+            <button type="button" class="tool-btn tv-exit" id="exitTv" aria-label="Sair do modo TV">{{ icon('close') }} Sair do modo TV</button>
+          </div>
+          <div class="cc-overview-header">
+            <div class="operations-hero-copy">
+              <div class="operations-kicker"><span class="signal-bars"><i></i><i></i><i></i></span> CONSOLE / REDE INTERNA</div>
+              <h2>Command <em>Center</em></h2>
+              <p>Uma sala de controle objetiva para acompanhar toda a sua infraestrutura.</p>
+            </div>
+            <div class="cc-overview-meta">
+              <span class="sync-pill" id="syncStatus" role="status">Aguardando leitura</span>
+              <div class="tab-pill">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18"></path><path d="M3 6h18"></path><path d="M3 18h18"></path></svg>
+                <span id="filterPill">Todos os dispositivos</span>
+              </div>
             </div>
           </div>
-        </article>
-        <article class="card" style="flex:1">
-          <div class="chead"><div><h3>Precisa de atenção</h3><p class="sub" id="attSub">Lendo a rede…</p></div></div>
-          <div class="att-list" id="attList"></div>
-        </article>
-      </aside>
-    </div>
-    <div id="slot-overview"></div>
-  </section>
 
-  <!-- SEGMENTO -->
-  <section class="view" id="view-seg">
-    <div class="vhead"><div><h2 id="segT">Faixa 116</h2><p id="segP"></p></div><div class="chips" id="segChips"></div></div>
-    <div id="segExtra"></div>
-    <div id="slot-seg"></div>
-  </section>
+          <section class="monitoring-command-strip cc-signal-strip" aria-label="Situação operacional da rede">
+            <div class="command-strip-main">
+              <span class="command-strip-pulse" aria-hidden="true"></span>
+              <div><span>OPERAÇÃO DA REDE</span><strong id="monitoringStatusText">Monitoramento ativo</strong></div>
+            </div>
+            <div class="command-strip-stat"><span>Agentes conectados</span><strong id="monitorAgentsCount">0</strong></div>
+            <div class="command-strip-stat"><span>Alertas recentes</span><strong id="monitorAlertsCount">0</strong></div>
+            <div class="command-strip-stat sync"><span>Última leitura</span><strong id="monitorUpdatedAt">Aguardando</strong></div>
+          </section>
 
-  <!-- MAPEAMENTO -->
-  <section class="view" id="view-mapping">
-    <div class="vhead"><div><h2>Mapeamento</h2><p>Cada quadrado é um endereço da faixa. Os coloridos têm um equipamento conhecido.</p></div></div>
-    <div class="maps" id="maps"></div>
-  </section>
+          <div class="metrics-grid cc-metrics-grid">
+            <article class="metric-card total" role="button" tabindex="0" data-status="all" aria-pressed="true">
+              <div class="metric-top">
+                <div class="metric-label">Total Mapeado</div>
+                <div class="metric-icon">{{ icon('grid') }}</div>
+              </div>
+              <div>
+                <div class="metric-value" id="metricTotal">0</div>
+                <div class="metric-sub">Dispositivos inventariados</div>
+              </div>
+            </article>
+            <article class="metric-card online" role="button" tabindex="0" data-status="online" aria-pressed="false">
+              <div class="metric-top">
+                <div class="metric-label">Online</div>
+                <div class="metric-icon">{{ icon('check') }}</div>
+              </div>
+              <div>
+                <div class="metric-value" id="metricOnline">0</div>
+                <div class="metric-sub">Dispositivos ativos</div>
+              </div>
+            </article>
+            <article class="metric-card offline" role="button" tabindex="0" data-status="offline" aria-pressed="false">
+              <div class="metric-top">
+                <div class="metric-label">Offline</div>
+                <div class="metric-icon">{{ icon('power') }}</div>
+              </div>
+              <div>
+                <div class="metric-value" id="metricOffline">0</div>
+                <div class="metric-sub">Dispositivos inativos</div>
+              </div>
+            </article>
+            <article class="metric-card latency" role="button" tabindex="0" data-status="attention" aria-pressed="false">
+              <div class="metric-top">
+                <div class="metric-label">Latência</div>
+                <div class="metric-icon">{{ icon('pulse') }}</div>
+              </div>
+              <div>
+                <div class="metric-value" id="metricLatency">0 ms</div>
+                <div class="metric-sub">Média da latência atual</div>
+              </div>
+            </article>
+          </div>
 
-  <!-- ATUALIZAÇÕES -->
-  <section class="view" id="view-updates">
-    <div class="vhead"><div><h2>Atualizações do agente</h2><p>Versão mais recente do agente STI: <b class="mono" id="latest"></b>. Só equipamentos online podem ser atualizados.</p></div><button class="btn pri" id="btnUpAll"><svg class="ic"><use href="#i-up"/></svg>Atualizar todos online</button></div>
-    <article class="card">
-      <div class="chead"><div><h3 id="upT">0 de 0 atualizados</h3><p class="sub">Equipamentos com agente instalado.</p></div></div>
-      <div class="track" style="height:8px;margin-bottom:18px"><i id="upBar" style="background:var(--accent)"></i></div>
-      <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Equipamento</th><th>IP</th><th>Versão</th><th>Situação</th><th></th></tr></thead><tbody id="upBody"></tbody></table></div>
-    </article>
-  </section>
+          <div class="overview-grid cc-workspace">
+            <article class="panel devices-panel">
+              <div class="devices-head">
+                <div>
+                  <h3>Dispositivos</h3>
+                  <p>Cards com destaque de status, sistema operacional, usuário e latência.</p>
+                </div>
+                <div class="status-legend" aria-label="Filtrar por disponibilidade">
+                  <button type="button" class="legend-pill active" data-status="all" aria-pressed="true">Todos</button>
+                  <button type="button" class="legend-pill" data-status="online" aria-pressed="false"><span class="legend-dot online-dot"></span>Online</button>
+                  <button type="button" class="legend-pill" data-status="offline" aria-pressed="false"><span class="legend-dot offline-dot"></span>Offline</button>
+                  <button type="button" class="legend-pill" data-status="attention" aria-pressed="false" title="Equipamentos online com latência acima de 100 ms">{{ icon('pulse') }}Latência</button>
+                </div>
+              </div>
+              <div id="tvHealthSlot" class="tv-health-slot"></div>
+              <div class="organization-filters" aria-label="Organização das máquinas">
+                <label>Setor<select id="filterDepartment"><option value="">Todos os setores</option></select></label>
+                <label>Sala<select id="filterRoom"><option value="">Todas as salas</option></select></label>
+                <label>Responsável<select id="filterResponsible"><option value="">Todos os responsáveis</option></select></label>
+                <label>Agrupar por<select id="organizationGroupBy">
+                  <option value="">Sem agrupamento</option><option value="department">Setor</option>
+                  <option value="room">Sala</option><option value="responsible">Responsável</option>
+                </select></label>
+                <button type="button" class="tool-btn" id="clearOrganizationFilters">Limpar filtros</button>
+                <button type="button" class="tool-btn remap-button" id="btnRemap" title="Limpar a descoberta sem agente e escanear toda a rede novamente">{{ icon('refresh') }} Remapear rede</button>
+                <p id="organizationResultCount" aria-live="polite"></p>
+                <p id="remapStatus" class="remap-status" role="status" aria-live="polite" hidden></p>
+                <p id="identityConflictBanner" class="identification-notice pending" role="status" hidden></p>
+              </div>
+              <div class="devices-grid" id="devicesGrid"></div>
+            </article>
+            <aside class="overview-side-stack" id="overviewSideStack" aria-label="Saúde da Rede e Segmentos">
+              <article class="panel network-health-panel" id="networkHealthPanel">
+                <div class="panel-head">
+                  <div>
+                    <h3>Saúde da Rede</h3>
+                    <p>Disponibilidade, desempenho e incidência de eventos críticos.</p>
+                  </div>
+                  <span class="status-badge online" id="healthBadge">Estável</span>
+                </div>
+                <div class="health-grid">
+                  <div class="health-circle" id="healthCircle">
+                    <div class="health-inner">
+                      <strong id="healthPercent">0%</strong>
+                      <span>Disponibilidade</span>
+                    </div>
+                  </div>
+                  <div class="health-bars">
+                    <div class="health-row">
+                      <div class="health-top-line"><span>Online</span><strong id="healthOnlineText">0%</strong></div>
+                      <div class="bar-track"><div class="bar-fill" id="healthOnlineBar" style="width:0%;background:linear-gradient(90deg,var(--green),#7cf5bf)"></div></div>
+                    </div>
+                    <div class="health-row">
+                      <div class="health-top-line"><span>Offline</span><strong id="healthOfflineText">0%</strong></div>
+                      <div class="bar-track"><div class="bar-fill" id="healthOfflineBar" style="width:0%;background:linear-gradient(90deg,var(--red),#ff8ea0)"></div></div>
+                    </div>
+                    <div class="health-row">
+                      <div class="health-top-line"><span>Latência Alta</span><strong id="healthLatencyText">0%</strong></div>
+                      <div class="bar-track"><div class="bar-fill" id="healthLatencyBar" style="width:0%;background:linear-gradient(90deg,var(--amber),#ffd88c)"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
 
-  <!-- HISTÓRICO -->
-  <section class="view" id="view-history">
-    <div class="vhead"><div><h2>Histórico</h2><p>Disponibilidade da rede e tudo o que mudou: quedas, retornos, internet e escaneamentos.</p></div>
-      <div class="segctl" id="range" role="group" aria-label="Período"><button aria-pressed="false" data-r="6">6 h</button><button aria-pressed="true" data-r="24">24 h</button><button aria-pressed="false" data-r="168">7 dias</button></div></div>
-    <div class="hist">
-      <article class="card"><div class="chead"><div><h3>Disponibilidade</h3><p class="sub" id="histSub"></p></div></div><div class="chart-box"><canvas id="hist"></canvas><div class="tip" id="htip"></div></div></article>
-      <article class="card"><div class="chead"><div><h3>Eventos</h3><p class="sub">Toque em um evento para abrir o equipamento.</p></div></div>
-        <div class="chips" id="logChips"></div>
-        <div class="logl" id="logl"></div></article>
-    </div>
-  </section>
+            </aside>
+          </div>
+        </section>
 
-  <!-- painel de dispositivos (reposicionado entre as visões) -->
-  <article class="card" id="devPanel">
-    <div class="dev-head"><div><h3>Dispositivos</h3><p class="sub">Status, sistema, responsável e latência de cada equipamento.</p></div>
-      <div class="chips" id="statusChips">
-        <button class="chip" data-status="all" aria-pressed="true">Todos</button>
-        <button class="chip" data-status="online" aria-pressed="false"><i class="dot"></i>Online</button>
-        <button class="chip" data-status="offline" aria-pressed="false"><i class="dot bad"></i>Offline</button>
-        <button class="chip" data-status="attention" aria-pressed="false" title="Online com latência acima de 100 ms"><i class="dot warn"></i>Latência</button>
-      </div></div>
-    <div class="filters" id="filters">
-      <label>Setor<select id="fDept"><option value="">Todos os setores</option></select></label>
-      <label>Sala<select id="fRoom"><option value="">Todas as salas</option></select></label>
-      <label>Responsável<select id="fResp"><option value="">Todos</option></select></label>
-      <label>Agrupar por<select id="fGroup"><option value="">Sem agrupamento</option><option value="dept">Setor</option><option value="room">Sala</option><option value="resp">Responsável</option><option value="os">Sistema</option></select></label>
-      <button class="btn sm" id="fClear">Limpar filtros</button>
-      <span class="count" id="fCount" aria-live="polite"></span>
-    </div>
-    <div class="grid" id="grid"></div>
-  </article>
-</main>
+        <section class="view" id="view-mapping">
+          <div class="section-title-row">
+            <div class="section-title">
+              <h2>Mapeamento</h2>
+              <p>Distribuição visual dos equipamentos por faixa de IP.</p>
+            </div>
+            <div class="tab-pill"><span>{{ icon('network') }} Topologia da Rede</span></div>
+          </div>
+          <div class="map-wrapper">
+            <div class="map-groups" id="mapGroups"></div>
+            <div class="panel">
+              <div class="panel-head">
+                <div>
+                  <h3>Resumo do Mapeamento</h3>
+                  <p>Contagem rápida de ativos por segmento.</p>
+                </div>
+              </div>
+              <div class="segments-grid" id="mappingSegmentsGrid"></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-rooms">
+          <div class="section-title-row">
+            <div class="section-title">
+              <h2>Mapa por sala</h2>
+              <p>Veja a ocupação e o estado dos equipamentos em cada sala. Selecione um dispositivo para abrir seus detalhes.</p>
+            </div>
+            <div class="tab-pill"><span>{{ icon('grid') }} Visão física</span></div>
+          </div>
+          <div class="room-map-toolbar">
+            <span class="room-map-key"><i class="room-state online"></i> Online</span>
+            <span class="room-map-key"><i class="room-state offline"></i> Offline</span>
+            <span class="room-map-key"><i class="room-state warning"></i> Atenção</span>
+            <span class="room-map-total" id="roomMapSummary">Carregando salas…</span>
+          </div>
+          <div class="room-map-grid" id="roomMapGrid" aria-live="polite"></div>
+        </section>
+
+        {% include 'components/releases.html' %}
+        <section class="view" id="view-history">
+          <div class="section-title-row">
+            <div class="section-title">
+              <h2>Histórico de Log</h2>
+              <p>Histórico operacional, snapshots e eventos de status.</p>
+            </div>
+            <div class="tab-pill"><span>{{ icon('history') }} Log funcionando</span></div>
+          </div>
+          <div class="history-layout">
+            <article class="history-chart-card">
+              <div class="panel-head">
+                <div>
+                  <h3>Histórico de Disponibilidade</h3>
+                  <p>Dados carregados pela rota <strong>/api/history</strong>.</p>
+                </div>
+              </div>
+              <canvas id="historyChart"></canvas>
+            </article>
+            <article class="history-log-card">
+              <div class="panel-head">
+                <div>
+                  <h3>Log de Eventos</h3>
+                  <p>Mudanças de status, scans e alertas recentes.</p>
+                </div>
+              </div>
+
+            <div class="log-filter-row">
+                <input
+                    type="search"
+                    id="logSearch"
+                    placeholder="Buscar IP, dispositivo ou evento..."
+                    autocomplete="off"
+    >
+
+    <button
+        type="button"
+        id="logReload"
+    >
+        ↻ Atualizar
+    </button>
 </div>
-</div>
 
-<!-- Modal do dispositivo -->
-<div class="ov" id="mOv"><div class="modal" id="mod" role="dialog" aria-modal="true" aria-labelledby="mName" tabindex="-1">
-  <div class="mtop"><div class="os" id="mOs"></div><div><h3 id="mName">—</h3><p id="mSub">—</p></div><span class="pill" id="mSt" style="margin-left:6px">Online</span><button class="btn icon x" id="mClose" aria-label="Fechar detalhes"><svg class="ic"><use href="#i-close"/></svg></button></div>
-  <div class="sumr">
-    <div><span><svg class="ic"><use href="#i-network"/></svg>Rede</span><strong id="sNet">—</strong></div>
-    <div><span><svg class="ic"><use href="#i-monitor"/></svg>Agente STI</span><strong id="sAg">—</strong></div>
-    <div><span><svg class="ic"><use href="#i-pulse"/></svg>Latência</span><strong id="sPing">—</strong></div>
-    <div><span><svg class="ic"><use href="#i-clock"/></svg>Última presença</span><strong id="sSeen">—</strong></div>
+<div
+    class="history-log-list"
+    id="historyLogList"
+></div>
+
+            </article>
+          </div>
+        </section>
+      </div>
+    </main>
   </div>
-  <p class="note" id="mNote"></p>
-  <div class="two">
-    <div class="box"><h4><svg class="ic"><use href="#i-monitor"/></svg>Identificação</h4><div class="kv" id="kvId"></div></div>
-    <div class="box"><h4><svg class="ic"><use href="#i-pulse"/></svg>Recursos em tempo real</h4>
-      <div class="res">
-        <div><div class="tl"><span><svg class="ic"><use href="#i-cpu"/></svg>Processador</span><b id="rCpu">—</b></div><div class="track"><i id="bCpu" style="background:var(--accent)"></i></div></div>
-        <div><div class="tl"><span><svg class="ic"><use href="#i-memory"/></svg>Memória RAM</span><b id="rRam">—</b></div><div class="track"><i id="bRam" style="background:#5AB0FF"></i></div></div>
-        <div><div class="tl"><span><svg class="ic"><use href="#i-disk"/></svg>Disco</span><b id="rDisk">—</b></div><div class="track"><i id="bDisk" style="background:var(--ok)"></i></div></div>
-        <div class="tl"><span><svg class="ic"><use href="#i-clock"/></svg>Tempo ligado</span><b id="rUp">—</b></div>
-      </div></div>
-  </div>
-  <div class="box" style="margin-bottom:12px"><h4><svg class="ic"><use href="#i-shield"/></svg>Agente e acesso</h4><div class="kv" id="kvAg"></div></div>
-  <form class="box" id="orgForm"><h4><svg class="ic"><use href="#i-grid"/></svg>Localização e responsável</h4>
-    <p style="color:var(--muted);font-size:13px">O responsável pode ser diferente do usuário conectado.</p>
-    <div class="org">
-      <label class="field">Nome para identificar<input name="name" maxlength="60" autocomplete="off"></label>
-      <label class="field">Sistema ou tipo<select name="os"></select></label>
-      <label class="field">Setor<input name="dept" maxlength="60" autocomplete="off"></label>
-      <label class="field">Sala<input name="room" maxlength="60" autocomplete="off"></label>
-      <label class="field">Responsável<input name="resp" maxlength="60" autocomplete="off"></label>
+
+  <div class="modal-overlay" id="deviceModalOverlay">
+    <div class="modal" id="machineDialog" role="dialog" aria-modal="true" aria-labelledby="modalName" aria-describedby="modalIdentificationNotice" tabindex="-1">
+      <div class="modal-top">
+        <div class="modal-title-wrap">
+          <div class="modal-os" id="modalOs"></div>
+          <div>
+            <h3 id="modalName">Nome da Máquina</h3>
+            <div class="modal-sub" id="modalSub">IP • Sistema</div>
+          </div>
+        </div>
+        <button class="modal-close" id="modalClose" aria-label="Fechar detalhes">{{ icon('close') }}</button>
+      </div>
+
+      <div class="device-connection-summary" aria-label="Resumo da conexão">
+        <div><span>{{ icon('network') }} Rede</span><strong id="modalNetworkValue">--</strong></div>
+        <div><span>{{ icon('monitor') }} Agente STI</span><strong id="modalAgentValue">--</strong></div>
+        <div><span>{{ icon('pulse') }} Latência</span><strong id="modalPingValue">--</strong></div>
+        <div><span>{{ icon('clock') }} Última presença</span><strong id="modalSeenValue">--</strong></div>
+      </div>
+      <p class="identification-notice" id="modalIdentificationNotice" role="status"></p>
+
+      <div class="modal-grid">
+        <div class="modal-card">
+          <h4>{{ icon('monitor') }} Identificação do dispositivo</h4>
+          <div class="modal-info-list">
+            <div class="modal-info-row"><span>Dispositivo</span><strong id="modalDeviceField">--</strong></div>
+            <div class="modal-info-row"><span>IP</span><div class="modal-ip-copy"><strong id="modalIpField">--</strong><button type="button" id="btnCopyModalIp" class="copy-ip-btn" title="Copiar endereço IP" aria-label="Copiar endereço IP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div></div>
+            <div class="modal-info-row"><span>Sistema</span><strong id="modalSystemField">--</strong></div>
+            <div class="modal-info-row"><span id="modalUserLabel">Usuário conectado</span><strong id="modalUserField">--</strong></div>
+            <div class="modal-info-row"><span>Status</span><strong id="modalStatusField">--</strong></div>
+            <div class="modal-info-row"><span>Latência</span><strong id="modalLatencyField">--</strong></div>
+          </div>
+        </div>
+        <div class="modal-card">
+          <h4>{{ icon('pulse') }} Recursos em tempo real</h4>
+          <div class="modal-stats">
+            <div class="modal-stat">
+              <div class="modal-stat-head"><span>{{ icon('cpu') }} Processador</span><strong id="modalCpuValue">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="modalCpuBar" style="width:0%;background:linear-gradient(90deg,var(--cyan),var(--blue))"></div></div>
+            </div>
+            <div class="modal-stat">
+              <div class="modal-stat-head"><span>{{ icon('memory') }} Memória RAM</span><strong id="modalRamValue">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="modalRamBar" style="width:0%;background:linear-gradient(90deg,var(--violet),#bf94ff)"></div></div>
+            </div>
+            <div class="modal-stat">
+              <div class="modal-stat-head"><span>{{ icon('disk') }} Disco</span><strong id="modalDiskValue">--</strong></div>
+              <div class="bar-track"><div class="bar-fill" id="modalDiskBar" style="width:0%;background:linear-gradient(90deg,var(--green),#7cf5bf)"></div></div>
+            </div>
+            <div class="modal-stat">
+              <div class="modal-stat-head"><span>{{ icon('clock') }} Uptime</span><strong id="modalUptimeValue">--</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="modal-agent-details" aria-label="Informações do agente">
+        <div class="modal-info-row"><span>ID permanente do equipamento</span><strong class="mono" id="modalDeviceIdField">--</strong></div>
+        <div class="modal-info-row"><span>UUID da instalação</span><strong class="mono" id="modalAgentIdField">--</strong></div>
+        <div class="modal-info-row"><span>Fabricante e modelo</span><strong id="modalModelField">--</strong></div>
+        <div class="modal-info-row"><span>Número de série</span><strong id="modalSerialField">--</strong></div>
+        <div class="modal-info-row"><span>Endereços MAC</span><strong class="mono" id="modalMacField">--</strong></div>
+        <div class="modal-info-row"><span>Último envio do agente</span><strong id="modalLastAgentField">--</strong></div>
+        <div class="modal-info-row"><span>Agente</span><strong id="modalAgentField">--</strong></div>
+        <div class="modal-info-row"><span>Internet da máquina</span><strong id="modalInternetValue">Não verificado</strong></div>
+        <div class="modal-info-row"><span>Último teste de internet</span><strong id="modalInternetChecked">Nenhum teste recebido</strong></div>
+        <div class="modal-info-row"><span>Verificação de acesso</span><strong id="modalInternetDetail">Aguardando agente</strong></div>
+        <div class="modal-info-row"><span>Impressoras</span><strong id="modalPrintersField">--</strong></div>
+      </section>
+
+      <section class="identity-recovery" id="identityRecovery" hidden>
+        <h4>{{ icon('shield') }} Possível reinstalação</h4>
+        <p>Há um cadastro sem comunicação recente com referência de hardware compatível, ou com a mesma série e um MAC em comum. Confira o equipamento antes de recuperar o cadastro anterior. O setor, a sala e o responsável anteriores serão preservados.</p>
+        <label for="identityRecoveryTarget">Cadastro anterior</label>
+        <select id="identityRecoveryTarget"><option value="">Selecione o cadastro anterior</option></select>
+        <button type="button" class="tool-btn" id="btnReconcileIdentity">Recuperar cadastro anterior</button>
+      </section>
+
+      <section class="device-history-section" aria-label="Histórico do equipamento">
+        <button type="button" class="tool-btn" id="btnDeviceHistory">{{ icon('history') }} Consultar histórico deste equipamento</button>
+        <div id="deviceIdentityHistory" aria-live="polite"></div>
+      </section>
+
+      <form id="organizationForm" class="organization-form">
+        <fieldset id="organizationFieldset">
+          <legend>Localização e responsável</legend>
+          <p>Cadastro administrativo da máquina. O responsável pode ser diferente do usuário conectado.</p>
+          <div class="organization-fields">
+            <label for="organizationDisplayName">Nome para identificar<input id="organizationDisplayName" name="display_name" maxlength="120" autocomplete="off" placeholder="Ex.: iPhone da recepção"></label>
+            <label for="organizationPlatform">Sistema ou tipo<select id="organizationPlatform" name="platform">
+              <option value="">Automático / não informado</option><option>Windows</option><option>Linux</option>
+              <option>Android</option><option>iOS</option><option>macOS</option><option>Impressora</option>
+              <option>Equipamento de rede</option><option>Outro</option>
+            </select></label>
+            <label for="organizationDepartment">Setor<input id="organizationDepartment" name="department" maxlength="120" autocomplete="off" placeholder="Ex.: Financeiro"></label>
+            <label for="organizationRoom">Sala<input id="organizationRoom" name="room" maxlength="120" autocomplete="off" placeholder="Ex.: Sala 204"></label>
+            <label for="organizationResponsible">Responsável<input id="organizationResponsible" name="responsible" maxlength="120" autocomplete="off" placeholder="Ex.: Maria Silva"></label>
+          </div>
+          <p class="device-classification-help">Sem agente, cadastre o sistema para identificar o ícone. Informações do agente têm prioridade; sugestões pelo nome DNS são prováveis. O IP sozinho não revela o sistema. Cadastros sem agente ficam vinculados ao IP e devem ser conferidos se ele mudar de equipamento.</p>
+          <div class="organization-save-row">
+            <button type="submit" class="tool-btn primary" id="saveOrganization">Salvar cadastro</button>
+            <span id="organizationSaveStatus" role="status" aria-live="polite"></span>
+          </div>
+        </fieldset>
+      </form>
+      <p class="remote-actions-note">Ações disponíveis conforme a conexão e as permissões do agente.</p>
+      <div class="modal-actions">
+        <button class="modal-action restart" id="btnRestart">{{ icon('refresh') }} Reiniciar</button>
+        <button class="modal-action shutdown" id="btnShutdown">{{ icon('power') }} Desligar</button>
+        <button class="modal-action chat" id="btnChat">{{ icon('message') }} Mensagem</button>
+      </div>
     </div>
-    <button class="btn pri sm" type="submit">Salvar cadastro</button>
-  </form>
-  <div class="msgrow" id="msgRow"><label class="field">Mensagem para a tela do usuário<textarea id="msgTxt" maxlength="240" placeholder="Ex.: Salve seu trabalho. A máquina será reiniciada em 5 minutos."></textarea></label><button class="btn pri" id="msgSend">Enviar</button></div>
-  <div class="mact">
-    <button class="btn restart" id="aRestart"><svg class="ic"><use href="#i-refresh"/></svg><span>Reiniciar</span></button>
-    <button class="btn danger" id="aShutdown"><svg class="ic"><use href="#i-power"/></svg><span>Desligar</span></button>
-    <button class="btn" id="aMsg"><svg class="ic"><use href="#i-message"/></svg><span>Mensagem</span></button>
   </div>
-</div></div>
 
-<!-- Paleta -->
-<div class="ov pal" id="palOv"><div class="modal" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
-  <input id="palIn" placeholder="Ir para, buscar máquina ou executar ação" autocomplete="off" aria-label="Buscar comando">
-  <ul id="palList" role="listbox"></ul>
-</div></div>
+  <section class="sound-settings-panel" id="soundSettingsPanel" role="dialog" aria-labelledby="soundSettingsTitle" tabindex="-1" hidden>
+    <div class="sound-settings-head">
+      <div><span class="sound-settings-eyebrow">PERSONALIZAÇÃO</span><h3 id="soundSettingsTitle">{{ icon('sound') }} Som dos alertas</h3></div>
+      <button type="button" class="copy-ip-btn" id="closeSoundSettings" aria-label="Fechar configurações de som">{{ icon('close') }}</button>
+    </div>
+    <div class="sound-current-file">{{ icon('sound') }}<div><span>Áudio selecionado</span><strong id="alertSoundName">Som padrão do STI</strong></div></div>
+    <button type="button" class="tool-btn sound-file-picker" id="btnChooseAlertSound">{{ icon('download') }} Escolher arquivo de áudio</button>
+    <input id="alertSoundFile" type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" aria-label="Escolher arquivo de áudio para alertas" hidden>
+    <p class="sound-format-hint">MP3, WAV, OGG ou M4A • até 10 MB.<br>Cada alerta reproduz até 10 segundos do arquivo.</p>
+    <label class="sound-volume-label" for="alertSoundVolume">Volume <output id="alertSoundVolumeValue" for="alertSoundVolume">70%</output></label>
+    <input id="alertSoundVolume" class="sound-volume-slider" type="range" min="0" max="100" step="1" value="70">
+    <div class="sound-settings-actions">
+      <button type="button" class="tool-btn" id="btnTestAlertSound">Testar som</button>
+      <button type="button" class="tool-btn" id="btnResetAlertSound">Usar som padrão</button>
+    </div>
+    <button type="button" class="tool-btn primary sound-enable-btn" id="btnToggleAlertSound" aria-pressed="false">Ativar alertas sonoros</button>
+    <p id="alertSoundStatus" class="sound-settings-status" role="status">O arquivo e o volume ficam salvos somente neste navegador. Ative os alertas ao abrir o painel.</p>
+  </section>
 
-<!-- Notificações -->
-<section class="drawer" id="notif" aria-label="Central de alertas">
-  <header><div><b>Central de alertas</b><p>Monitoramento em tempo real</p></div><button class="btn sm" id="nClear">Limpar</button></header>
-  <div class="body" id="nList"></div>
-  <footer id="nFoot">Nenhuma notificação</footer>
-</section>
+  <div id="tvNotificationStack" class="tv-notification-stack" role="log" aria-live="polite" aria-relevant="additions" aria-label="Avisos de queda no modo TV"></div>
+  <div class="toast" id="toast">Ação executada.</div>
 
-<!-- Som -->
-<section class="drawer" id="sndP" aria-label="Som dos alertas">
-  <header><div><b>Som dos alertas</b><p>Salvo só neste navegador</p></div><button class="btn icon sm" id="sClose" aria-label="Fechar"><svg class="ic"><use href="#i-close"/></svg></button></header>
-  <div class="sound">
-    <div class="cur"><span>Áudio selecionado</span><b id="sName">Som padrão do STI</b></div>
-    <div class="row"><button class="btn sm" id="sPick"><svg class="ic"><use href="#i-download"/></svg>Escolher arquivo</button><input id="sFile" type="file" accept="audio/*" hidden><button class="btn sm" id="sDef">Usar som padrão</button></div>
-    <label class="field">Volume <b id="sVolV" style="color:var(--text)">70%</b><input type="range" id="sVol" min="0" max="100" value="70"></label>
-    <div class="row"><button class="btn sm" id="sTest">Testar som</button><button class="btn pri sm" id="sToggle" aria-pressed="false">Ativar alertas sonoros</button></div>
-    <p style="font-size:12.5px;color:var(--muted)">Cada alerta toca até 10 segundos do arquivo escolhido.</p>
-  </div>
-</section>
-
-<section class="drawer" id="lookP" aria-label="Aparência">
-  <header><div><b>Cor de destaque</b><p>Fica salva neste navegador</p></div><button class="btn icon sm" id="lClose" aria-label="Fechar"><svg class="ic"><use href="#i-close"/></svg></button></header>
-  <div class="sound"><div class="swatches" id="swatches">
-    <button class="sw" data-a="violet" style="--c:#A78BFA" aria-label="Violeta" title="Violeta" aria-pressed="true"></button>
-    <button class="sw" data-a="blue" style="--c:#6CA8FF" aria-label="Azul" title="Azul" aria-pressed="false"></button>
-    <button class="sw" data-a="rose" style="--c:#FF7AB6" aria-label="Rosa" title="Rosa" aria-pressed="false"></button>
-    <button class="sw" data-a="mono" style="--c:#E8E8F0" aria-label="Grafite" title="Grafite" aria-pressed="false"></button>
-  </div><p style="font-size:12.5px;color:var(--muted)">Combina com o tema claro ou escuro do botão ao lado.</p></div>
-</section>
-
-<div class="tvstack" id="tvStack" role="log" aria-live="polite"></div>
-<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<button class="sr" id="navBack" tabindex="-1" aria-hidden="true"></button>
-
-<script>
-'use strict';
-const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ic=n=>`<svg class="ic"><use href="#i-${n}"/></svg>`;
-const TAU=Math.PI*2;
-const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function seeded(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const hm=d=>d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-const ago=d=>{const s=Math.max(0,(Date.now()-d)/1000|0);if(s<20)return'agora';if(s<60)return s+' s atrás';if(s<3600)return(s/60|0)+' min atrás';if(s<86400)return(s/3600|0)+' h atrás';return(s/86400|0)+' d atrás'};
-const store={get(k,f){try{const v=localStorage.getItem(k);return v===null?f:JSON.parse(v)}catch{return f}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
-
-/* ============ dados ============ */
-const SEG={
-  116:{name:'Faixa 116',net:'10.2.116.0/24',kind:'Máquinas de usuários · IP por DHCP'},
-  117:{name:'Faixa 117',net:'10.2.117.0/24',kind:'Máquinas de usuários · IP por DHCP'},
-  118:{name:'Faixa 118',net:'10.2.118.0/24',kind:'Máquinas de usuários'},
-  119:{name:'Servidores 119',net:'10.2.119.0/24',kind:'Servidores · IP estático'}
-};
-const OS={
-  win:{label:'Windows',icon:'windows',c:'#5AB0FF'},srv:{label:'Windows Server',icon:'server',c:'#5AB0FF'},
-  lin:{label:'Linux',icon:'terminal',c:'#FFC857'},mac:{label:'macOS',icon:'laptop',c:'#B9C5D8'},
-  and:{label:'Android',icon:'phone',c:'#7BE08F'},ios:{label:'iOS',icon:'phone',c:'#DDE5F2'},
-  prt:{label:'Impressora',icon:'printer',c:'#C79BFF'},net:{label:'Equipamento de rede',icon:'router',c:'#FF9F6B'},
-  unk:{label:'Não identificado',icon:'help',c:'#8E9CB2'}
-};
-const AGENT_OS=['win','srv','lin','mac'];
-const PEOPLE=['Maria Silva','João Prado','Camila Rocha','Rafael Lima','Beatriz Nunes','Lucas Almeida','Fernanda Costa','Paulo Mendes','Aline Souza','Diego Martins','Patrícia Alves','Ricardo Freitas'];
-const ROWS=[
-[116,12,'FIN-PC01','win','Financeiro','Sala 101','Windows 11 Pro'],[116,14,'FIN-PC02','win','Financeiro','Sala 101','Windows 11 Pro'],
-[116,21,'RH-PC01','win','RH','Sala 102','Windows 10 Pro'],[116,23,'RH-NB02','win','RH','Sala 102','Windows 11 Pro'],
-[116,30,'REC-PC01','win','Recepção','Térreo','Windows 10 Pro'],[116,37,'DIR-MAC01','mac','Diretoria','Sala 301','macOS 15'],
-[116,38,'DIR-PC01','win','Diretoria','Sala 301','Windows 11 Pro'],[116,45,'COM-PC01','win','Compras','Sala 105','Windows 11 Pro'],
-[116,46,'COM-PC02','win','Compras','Sala 105','Windows 10 Pro'],[116,52,'JUR-PC01','win','Jurídico','Sala 204','Windows 11 Pro'],
-[116,60,'IMP-FIN01','prt','Financeiro','Sala 101','Impressora de rede'],[116,71,'iPhone da recepção','ios','Recepção','Térreo','iOS 19'],
-[116,88,'Galaxy RH','and','RH','Sala 102','Android 15'],[116,1,'AP-116-01','net','TI','Rack 1','Ponto de acesso'],
-[117,10,'ALM-PC01','win','Almoxarifado','Galpão','Windows 10 Pro'],[117,11,'ALM-PC02','win','Almoxarifado','Galpão','Windows 10 Pro'],
-[117,24,'TI-NB01','lin','TI','Sala 003','Ubuntu 24.04'],[117,25,'TI-NB02','win','TI','Sala 003','Windows 11 Pro'],
-[117,26,'TI-PC03','win','TI','Sala 003','Windows 11 Pro'],[117,40,'COM-NB03','win','Compras','Sala 105','Windows 11 Pro'],
-[117,41,'FIN-NB03','win','Financeiro','Sala 101','Windows 11 Pro'],[117,55,'JUR-NB02','win','Jurídico','Sala 204','Windows 10 Pro'],
-[117,63,'REC-NB01','win','Recepção','Térreo','Windows 10 Pro'],[117,70,'IMP-ALM01','prt','Almoxarifado','Galpão','Impressora de rede'],
-[117,92,'Pixel TI','and','TI','Sala 003','Android 15'],[117,1,'SW-117-01','net','TI','Rack 1','Switch gerenciável'],
-[118,15,'SAL-PC01','win','Jurídico','Sala 205','Windows 11 Pro'],[118,16,'SAL-PC02','win','Jurídico','Sala 205','Windows 11 Pro'],
-[118,22,'RH-PC03','win','RH','Sala 103','Windows 10 Pro'],[118,33,'DIR-NB02','win','Diretoria','Sala 302','Windows 11 Pro'],
-[118,34,'FIN-PC04','win','Financeiro','Sala 102','Windows 11 Pro'],[118,47,'COM-PC05','win','Compras','Sala 106','Windows 10 Pro'],
-[118,58,'ALM-PC03','win','Almoxarifado','Galpão','Windows 10 Pro'],[118,66,'MacBook visitante','mac','Diretoria','Sala 302','macOS 14'],
-[118,80,'IMP-RH01','prt','RH','Sala 103','Impressora de rede'],[118,1,'SW-118-01','net','TI','Rack 2','Switch gerenciável'],
-[119,5,'SRV-AD01','srv','TI','Data center','Windows Server 2022'],[119,6,'SRV-SQL01','srv','TI','Data center','Windows Server 2022'],
-[119,7,'SRV-WEB01','lin','TI','Data center','Debian 12'],[119,8,'SRV-FILE01','srv','TI','Data center','Windows Server 2019'],
-[119,9,'SRV-BKP01','lin','TI','Data center','Ubuntu 24.04'],[119,10,'SRV-RDP01','srv','TI','Data center','Windows Server 2022'],
-[119,11,'SRV-DHCP01','lin','TI','Data center','Debian 12'],[119,20,'NAS-01','net','TI','Data center','Armazenamento em rede']
-];
-let uid=1;
-const R=seeded(20261203);
-const devices=ROWS.map((r,i)=>{
-  const [seg,host,name,os,dept,room,sys]=r;
-  const server=seg===119,agent=AGENT_OS.includes(os)&&R()>.08;
-  const off=!server&&R()<.1||name==='SRV-BKP01';
-  const lat=server?rnd(1,5):(R()<.09?rnd(115,240):rnd(2,34));
-  const d={id:uid++,seg,ip:`10.2.${seg}.${host}`,name,os,sys,dept,room,resp:PEOPLE[i%PEOPLE.length],
-    user:agent&&!server&&os!=='net'?PEOPLE[(i+4)%PEOPLE.length].split(' ')[0].toLowerCase()+'.'+PEOPLE[(i+4)%PEOPLE.length].split(' ')[1].toLowerCase():null,
-    agent,ver:agent?['2.3.8','2.4.1','2.5.0','2.5.0'][rnd(0,3)]:null,
-    status:off?'offline':'online',lat:off?0:lat,base:lat||8,cpu:rnd(4,58),ram:rnd(28,82),disk:rnd(30,88),up:rnd(2,400),
-    net:agent?(R()<.14&&!server?'blocked':'ok'):'unknown',
-    mac:Array.from({length:6},()=>rnd(16,255).toString(16).toUpperCase()).join(':'),
-    serial:'STI'+rnd(100000,999999),model:server?'Dell PowerEdge R'+rnd(3,7)+'50':(os==='prt'?'HP LaserJet Pro':os==='net'?'Ubiquiti':'Dell OptiPlex '+rnd(3,7)+'0'+rnd(0,9)),
-    seen:new Date(Date.now()-(off?rnd(12,240)*60000:rnd(0,20)*1000)),hist:[],upd:null,msg:''};
-  for(let k=0;k<22;k++)d.hist.push(off&&k>16?0:Math.max(1,d.base+rnd(-4,6)));
-  return d;
-});
-const stOf=d=>d.status==='offline'?'offline':(d.lat>100?'attention':'online');
-const ST={online:{t:'Online',c:'ok'},offline:{t:'Offline',c:'bad'},attention:{t:'Latência alta',c:'warn'}};
-const stColor=s=>s==='offline'?'var(--bad)':s==='attention'?'var(--warn)':'var(--ok)';
-const osOf=d=>OS[d.os]||OS.unk;
-const LATEST='2.5.0';
-
-/* ============ estado ============ */
-const F={status:'all',dept:'',room:'',resp:'',group:'',q:'',seg:null};
-let view='overview',events=[],notifs=[],cur=null,scanning=false,lastFocus=null;
-function addEvent(type,msg,dev,past){
-  const e={id:uid++,t:past||new Date(),type,msg,devId:dev?dev.id:null};
-  events.unshift(e);if(events.length>300)events.pop();
-  if(!past&&view==='history')renderLog(e.id);
-  return e;
-}
-(function seedEvents(){
-  const m=Date.now();
-  [[8,'drop',devices[22],'perdeu comunicação'],[26,'return',devices[22],'voltou a responder'],[44,'internet',devices[3],'perdeu acesso à internet (portal)'],[63,'scan',null,'Escaneamento concluído: 40 respostas'],
-   [95,'drop',devices[7],'perdeu comunicação'],[120,'return',devices[7],'voltou a responder'],[188,'ip',devices[17],'trocou de IP por DHCP: 10.2.117.31 → 10.2.117.26'],[260,'drop',devices[39],'perdeu comunicação'],
-   [330,'scan',null,'Escaneamento concluído: 39 respostas']].forEach(([mn,t,d,txt])=>{
-    addEvent(t,d?`${d.name} (${d.ip}) ${txt}`:txt,d,new Date(m-mn*60000));});
-})();
-
-/* ============ filtros e render ============ */
-function devMatches(d,ignoreSeg){
-  if(!ignoreSeg&&F.seg&&d.seg!==F.seg)return false;
-  const s=stOf(d);
-  if(F.status!=='all'&&s!==F.status)return false;
-  if(F.dept&&d.dept!==F.dept)return false;
-  if(F.room&&d.room!==F.room)return false;
-  if(F.resp&&d.resp!==F.resp)return false;
-  if(F.q){const h=(d.name+' '+d.ip+' '+d.dept+' '+d.room+' '+d.resp+' '+(d.user||'')+' '+osOf(d).label).toLowerCase();if(!h.includes(F.q.toLowerCase()))return false}
-  return true;
-}
-function spark(arr,color,w=100,h=26){
-  const mx=Math.max(...arr,1),pts=arr.map((v,i)=>`${(i/(arr.length-1)*w).toFixed(1)},${(h-2-(v/mx)*(h-4)).toFixed(1)}`).join(' ');
-  return `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-}
-function netBadge(d){
-  if(d.net==='ok')return`<span class="net" style="--c:var(--ok)" title="Com internet">${ic('wifi')}</span>`;
-  if(d.net==='blocked')return`<span class="net" style="--c:var(--bad)" title="Sem internet: usuário não autenticou no portal">${ic('wifioff')}</span>`;
-  return`<span class="net" style="--c:var(--faint)" title="Internet não verificada (sem agente)">${ic('help')}</span>`;
-}
-function card(d,i){
-  const s=stOf(d),o=osOf(d),cls=s==='offline'?'off':s==='attention'?'att':'';
-  const sub=d.user?`${esc(d.user)}`:'Sem agente';
-  return`<button class="dev ${cls}" data-id="${d.id}" style="animation-delay:${Math.min(i,24)*18}ms" aria-label="${esc(d.name)}, ${ST[s].t}">
-  <div class="dev-top"><span class="os" style="--c:${o.c}">${ic(o.icon)}</span><div class="dev-id"><b>${esc(d.name)}</b><span class="mono">${d.ip}</span></div><span class="pill ${ST[s].c==='ok'?'':ST[s].c}">${ST[s].t}</span></div>
-  <div class="dev-meta"><span>${esc(d.dept)} · ${esc(d.room)}</span><span>${esc(sub)}</span></div>
-  <div class="dev-foot"><svg class="sp" viewBox="0 0 100 26" preserveAspectRatio="none">${spark(d.hist,stColor(s))}</svg><span class="lat" style="color:${stColor(s)}">${d.status==='offline'?'há '+dur(d.seen):d.lat+' ms'}</span>${netBadge(d)}</div></button>`;
-}
-function renderDevices(){
-  const tvOn=document.body.classList.contains('tv'),gr=$('#grid');
-  if(tvOn){const od={offline:0,attention:1,online:2},l=devices.slice().sort((a,b)=>od[stOf(a)]-od[stOf(b)]||a.ip.localeCompare(b.ip,undefined,{numeric:true}));
-    gr.innerHTML=l.map(tvCard).join('');tvFit(l.length);return}
-  gr.style.cssText='';
-  const list=devices.filter(d=>devMatches(d));
-  const order={offline:0,attention:1,online:2};
-  list.sort((a,b)=>order[stOf(a)]-order[stOf(b)]||a.ip.localeCompare(b.ip,undefined,{numeric:true}));
-  const total=devices.filter(d=>!F.seg||d.seg===F.seg).length;
-  $('#fCount').textContent=`${list.length} de ${total} dispositivos`;
-  let html='';
-  if(!list.length)html=`<div class="empty"><b>Nenhum dispositivo encontrado</b>Mude os filtros ou limpe a busca.</div>`;
-  else if(F.group){
-    const key=d=>F.group==='os'?osOf(d).label:d[F.group]||'Não informado';
-    const g={};list.forEach(d=>(g[key(d)]??=[]).push(d));
-    let i=0;Object.keys(g).sort().forEach(k=>{html+=`<div class="group-h">${esc(k)}<span>${g[k].length}</span></div>`+g[k].map(d=>card(d,i++)).join('')});
-  }else html=list.map(card).join('');
-  $('#grid').innerHTML=html;
-  if(view==='overview')renderRooms();
-}
-function fillSelects(){
-  const set=(id,key,all)=>{const el=$(id),v=el.value;const vals=[...new Set(devices.map(d=>d[key]).filter(Boolean))].sort();
-    el.innerHTML=`<option value="">${all}</option>`+vals.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('')};
-  set('#fDept','dept','Todos os setores');set('#fRoom','room','Todas as salas');set('#fResp','resp','Todos');
-}
-const sets={all:{on:[],off:[],lat:[],tot:[]}};
-const kh={tot:[],on:[],off:[],lat:[]};
-function counts(list=devices){const on=list.filter(d=>d.status==='online').length,off=list.length-on,att=list.filter(d=>stOf(d)==='attention').length;
-  const lats=list.filter(d=>d.status==='online').map(d=>d.lat);return{total:list.length,on,off,att,avg:lats.length?Math.round(lats.reduce((a,b)=>a+b,0)/lats.length):0}}
-const shown={};
-function countTo(el,to,suffix=''){
-  const from=shown[el.id]??0;shown[el.id]=to;
-  if(reduce||from===to){el.innerHTML=to+suffix;return}
-  const t0=performance.now(),dur=700;
-  (function f(t){const p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);el.innerHTML=Math.round(from+(to-from)*e)+suffix;if(p<1)requestAnimationFrame(f)})(t0);
-}
-function renderStats(){
-  const c=counts();
-  countTo($('#kTotal'),c.total);countTo($('#kOn'),c.on);countTo($('#kOff'),c.off);countTo($('#kLat'),c.avg,'<small>ms</small>');
-  $('#kLatS').textContent=`acima de 100 ms: ${c.att}`;
-  $('#qOn').textContent=c.on;$('#qOff').textContent=c.off;$('#qAtt').textContent=c.att;
-  $('#tvOn').textContent=c.on;$('#tvOff').textContent=c.off;$('#tvAtt').textContent=c.att;
-  kh.tot.push(c.total);kh.on.push(c.on);kh.off.push(c.off);kh.lat.push(c.avg);Object.values(kh).forEach(a=>{if(a.length>24)a.shift()});
-  const sp=(id,a,col)=>{const el=$(id);if(a.length>1)el.setAttribute('viewBox','0 0 100 54'),el.setAttribute('preserveAspectRatio','none'),el.innerHTML=`<defs><linearGradient id="g${id.slice(1)}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".28"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`+(()=>{const mx=Math.max(...a)+1,mn=Math.min(...a),rg=Math.max(1,mx-mn);const p=a.map((v,i)=>`${(i/(a.length-1)*100).toFixed(1)},${(48-((v-mn)/rg)*38).toFixed(1)}`).join(' ');return`<polygon points="0,54 ${p} 100,54" fill="url(#g${id.slice(1)})"/><polyline points="${p}" fill="none" stroke="${col}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`})()};
-  sp('#spTotal',kh.tot,'var(--accent)');sp('#spOn',kh.on,'var(--ok)');sp('#spOff',kh.off,'var(--bad)');sp('#spLat',kh.lat,'var(--warn)');
-  const pct=c.total?c.on/c.total*100:0,offp=100-pct,attp=c.total?c.att/c.total*100:0;
-  $('#hPct').textContent=Math.round(pct)+'%';$('#ringFg').style.strokeDashoffset=326.7*(1-pct/100);
-  const state=pct>=95?['Estável','']:pct>=85?['Atenção','warn']:['Crítico','bad'];
-  const hb=$('#hBadge');hb.textContent=state[0];hb.className='pill '+state[1];
-  $('#ringFg').style.stroke=pct>=95?'var(--ok)':pct>=85?'var(--warn)':'var(--bad)';
-  $('#hOn').textContent=Math.round(pct)+'%';$('#hOff').textContent=Math.round(offp)+'%';$('#hAtt').textContent=Math.round(attp)+'%';
-  $('#bOn').style.width=pct+'%';$('#bOff').style.width=offp+'%';$('#bAtt').style.width=attp+'%';
-  $('#ovLine').textContent=c.off?`${c.off} ${c.off>1?'equipamentos sem resposta':'equipamento sem resposta'}${c.att?` e ${c.att} com latência alta`:''}. O restante está normal.`:c.att?`Tudo respondendo, mas ${c.att} com latência alta.`:'Tudo respondendo normalmente.';
-  $('#roomsSub').textContent=`${c.on} de ${c.total} respondendo`;$('#tvPct').textContent=Math.round(pct)+'%';
-  // segmentos
-  $('#segs').innerHTML=[116,117,118,119].map(s=>{const l=devices.filter(d=>d.seg===s),cc=counts(l),ok=cc.on-cc.att;
-    return`<button class="seg" data-go="${s}"><div><b>${SEG[s].name}</b><small>${SEG[s].net}</small></div><div class="cnt">${cc.on}<small>/${cc.total}</small></div><div class="stk"><i style="flex-grow:${ok};background:var(--ok)"></i><i style="flex-grow:${cc.att};background:var(--warn)"></i><i style="flex-grow:${cc.off};background:var(--bad)"></i></div></button>`}).join('');
-  // nav badges
-  [116,117,118,119].forEach(s=>{const n=$(`.nav-i[data-view="${s}"] .n`),o=devices.filter(d=>d.seg===s&&d.status==='offline').length;n.hidden=!o;n.textContent=o});
-  // chips contadores no segmento
-  if(view==='seg')renderSegHead();
-}
-function renderAll(){renderStats();renderDevices();renderAttention();if(view==='mapping')renderMaps();if(view==='updates')renderUpdates();if(view==='seg')renderSegExtra();updateBell()}
-
-/* ============ navegação ============ */
-const TITLES={overview:'Visão geral',mapping:'Mapeamento',updates:'Atualizações',history:'Histórico'};
-function setView(v,push=true){
-  const isSeg=['116','117','118','119'].includes(String(v));
-  view=isSeg?'seg':v;F.seg=isSeg?+v:null;
-  $$('.view').forEach(x=>x.classList.remove('on'));
-  const target=$('#view-'+(isSeg?'seg':v));target.classList.add('on');
-  $$('.nav-i').forEach(b=>b.setAttribute('aria-current',b.dataset.view===String(v)?'page':'false'));
-  moveInd();
-  const devVisible=v==='overview'||isSeg;
-  $('#devPanel').style.display=devVisible?'':'none';
-  if(devVisible){$('#slot-'+(isSeg?'seg':'overview')).appendChild($('#devPanel'));$('#filters').style.display=isSeg?'none':''}
-  if(isSeg){renderSegHead();renderSegExtra()}
-  if(v==='mapping')renderMaps();if(v==='updates')renderUpdates();if(v==='history'){renderHistory();renderLog()}
-  renderDevices();
-  document.body.classList.remove('nav-open');
-  if(push)try{history.replaceState(null,'','#'+v)}catch{}
-  window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});
-}
-function moveInd(){const a=$('.nav-i[aria-current=page]');if(!a)return;const i=$('#navInd');i.style.transform=`translateY(${a.offsetTop}px)`}
-function renderSegHead(){
-  const s=F.seg,l=devices.filter(d=>d.seg===s),c=counts(l);
-  $('#segT').textContent=SEG[s].name;$('#segP').textContent=`${SEG[s].net} · ${SEG[s].kind}`;
-  $('#segChips').innerHTML=`<span class="pill">${c.on} online</span><span class="pill bad">${c.off} offline</span><span class="pill warn">${c.att} latência alta</span>`;
-}
-function renderSegExtra(){
-  const el=$('#segExtra');
-  if(F.seg!==119){el.innerHTML='';return}
-  const P=[[80,'HTTP','SRV-WEB01'],[443,'HTTPS','SRV-WEB01'],[1433,'SQL Server','SRV-SQL01'],[3389,'Área de trabalho remota','SRV-RDP01']];
-  el.innerHTML=`<article class="card"><div class="chead"><div><h3>Portas monitoradas</h3><p class="sub">Verificação dos serviços críticos nos servidores.</p></div></div><div class="ports">${P.map(([p,n,h])=>{const d=devices.find(x=>x.name===h),ok=d&&d.status==='online';return`<div class="port"><b class="mono">${p}</b><span>${n} · ${h}</span><span class="pill ${ok?'':'bad'}" style="margin-top:8px">${ok?'Aberta':'Sem resposta'}</span></div>`}).join('')}</div></article>`;
-}
-
-/* ============ mapeamento ============ */
-function renderMaps(){
-  $('#maps').innerHTML=[116,117,118,119].map(s=>`<article class="card"><div class="chead"><div><h3>${SEG[s].name}</h3><p class="sub mono">${SEG[s].net}</p></div></div>
-  <div class="ipgrid" data-s="${s}">${Array.from({length:256},(_,h)=>{const d=devices.find(x=>x.seg===s&&x.ip.endsWith('.'+h));
-    if(!d)return`<span class="ipc" aria-hidden="true"></span>`;const st=stOf(d);return`<button class="ipc k ${st==='offline'?'of':st==='attention'?'at':'on'}" data-id="${d.id}" aria-label="${esc(d.name)} ${d.ip}"></button>`}).join('')}</div>
-  <p class="ipread" id="ipr${s}">Passe o mouse sobre um quadrado colorido.</p></article>`).join('');
-}
-$('#maps').addEventListener('pointerover',e=>{const b=e.target.closest('.ipc.k');if(!b)return;const d=devices.find(x=>x.id==b.dataset.id),s=d.seg;$('#ipr'+s).innerHTML=`<b>${esc(d.name)}</b> · <span class="mono">${d.ip}</span> · ${ST[stOf(d)].t}${d.status==='online'?' · '+d.lat+' ms':''}`});
-$('#maps').addEventListener('click',e=>{const b=e.target.closest('.ipc.k');if(b)openModal(+b.dataset.id,b)});
-
-/* ============ atualizações ============ */
-function renderUpdates(){
-  $('#latest').textContent=LATEST;
-  const ag=devices.filter(d=>d.agent),ok=ag.filter(d=>d.ver===LATEST).length;
-  $('#upT').textContent=`${ok} de ${ag.length} atualizados`;$('#upBar').style.width=(ok/ag.length*100)+'%';
-  $('#upBody').innerHTML=ag.sort((a,b)=>(a.ver===LATEST)-(b.ver===LATEST)||a.name.localeCompare(b.name)).map(d=>{
-    const o=osOf(d),done=d.ver===LATEST,run=d.upd!==null;
-    return`<tr data-id="${d.id}"><td><b style="font-family:var(--d)">${esc(d.name)}</b><div style="color:var(--muted);font-size:12.5px">${esc(o.label)}</div></td><td class="mono">${d.ip}</td><td class="mono">${d.ver}</td>
-    <td>${run?`<div class="track"><i style="width:${d.upd}%;background:var(--accent)"></i></div>`:done?'<span class="pill">Atualizado</span>':'<span class="pill warn">Nova versão</span>'}</td>
-    <td style="text-align:right">${done?'':`<button class="btn sm up" data-id="${d.id}" ${run||d.status==='offline'?'disabled':''}>${d.status==='offline'?'Offline':run?'Atualizando…':'Atualizar'}</button>`}</td></tr>`}).join('');
-}
-function upgrade(d){
-  if(d.upd!==null||d.ver===LATEST||d.status==='offline')return;
-  d.upd=0;const iv=setInterval(()=>{d.upd+=rnd(8,22);if(d.upd>=100){clearInterval(iv);d.upd=null;d.ver=LATEST;addEvent('system',`Agente de ${d.name} atualizado para ${LATEST}`,d);toast(`${d.name} atualizado para ${LATEST}`)}
-    if(view==='updates')renderUpdates()},380);
-  if(view==='updates')renderUpdates();
-}
-$('#upBody').addEventListener('click',e=>{const b=e.target.closest('.up');if(b)upgrade(devices.find(d=>d.id==b.dataset.id))});
-$('#btnUpAll').addEventListener('click',()=>{const l=devices.filter(d=>d.agent&&d.ver!==LATEST&&d.status==='online');if(!l.length)return toast('Todos os equipamentos online já estão atualizados');l.forEach((d,i)=>setTimeout(()=>upgrade(d),i*220));toast(`Atualizando ${l.length} equipamentos`)});
-
-/* ============ histórico ============ */
-let range=24,series=[],logFilter='all';
-function makeSeries(h){
-  const n=h===6?36:h===24?48:56,step=h*3600000/n,r=seeded(h*31+7),now=Date.now(),a=[];
-  let v=97;for(let i=0;i<n;i++){v+=(r()-.45)*1.6;if(r()<.07)v-=r()*9;v=Math.min(100,Math.max(84,v));a.push({t:now-(n-1-i)*step,v})}
-  return a;
-}
-function renderHistory(){
-  series=makeSeries(range);series[series.length-1].v=counts().on/devices.length*100;
-  $('#histSub').textContent=`Últimas ${range===168?'7 dias':range+' horas'} · média de ${(series.reduce((a,b)=>a+b.v,0)/series.length).toFixed(1)}%`;
-  $$('#range button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==range));
-  drawHist(reduce?1:0);
-  if(!reduce){const t0=performance.now();(function f(t){const p=Math.min(1,(t-t0)/900);drawHist(1-Math.pow(1-p,3));if(p<1&&view==='history')requestAnimationFrame(f)})(t0)}
-}
-$('#range').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;range=+b.dataset.r;renderHistory()});
-let hx=null;
-function drawHist(prog=1){
-  const cv=$('#hist'),box=cv.parentElement,dpr=devicePixelRatio||1,w=box.clientWidth,h=box.clientHeight;if(!w)return;
-  cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
-  const cs=getComputedStyle(document.documentElement),col=cs.getPropertyValue('--accent').trim(),line=cs.getPropertyValue('--line').trim(),mut=cs.getPropertyValue('--faint').trim(),bad=cs.getPropertyValue('--bad').trim();
-  const pad={l:40,r:12,t:12,b:26},iw=w-pad.l-pad.r,ih=h-pad.t-pad.b,mn=80,mx=100;
-  const X=i=>pad.l+i/(series.length-1)*iw,Y=v=>pad.t+(1-(v-mn)/(mx-mn))*ih;
-  c.font='11px IBM Plex Mono, monospace';c.textAlign='right';c.fillStyle=mut;c.strokeStyle=line;c.lineWidth=1;
-  [80,85,90,95,100].forEach(v=>{c.beginPath();c.moveTo(pad.l,Y(v));c.lineTo(w-pad.r,Y(v));c.stroke();c.fillText(v+'%',pad.l-8,Y(v)+4)});
-  c.textAlign='center';[0,.25,.5,.75,1].forEach(p=>{const i=Math.round(p*(series.length-1)),d=new Date(series[i].t);c.fillText(range===168?d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):hm(d),X(i),h-6)});
-  const cnt=Math.max(2,Math.round(series.length*prog)),pts=series.slice(0,cnt);
-  const g=c.createLinearGradient(0,pad.t,0,h-pad.b);g.addColorStop(0,col+'55');g.addColorStop(1,col+'00');
-  c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(i),Y(p.v)):c.moveTo(X(i),Y(p.v)));
-  c.lineTo(X(pts.length-1),h-pad.b);c.lineTo(X(0),h-pad.b);c.closePath();c.fillStyle=g;c.fill();
-  c.beginPath();pts.forEach((p,i)=>i?c.lineTo(X(i),Y(p.v)):c.moveTo(X(i),Y(p.v)));c.strokeStyle=col;c.lineWidth=2.2;c.lineJoin='round';c.stroke();
-  pts.forEach((p,i)=>{if(p.v<90){c.beginPath();c.arc(X(i),Y(p.v),3.2,0,TAU);c.fillStyle=bad;c.fill()}});
-  if(hx!==null&&prog>=1){const i=hx,p=series[i];c.strokeStyle=col;c.setLineDash([4,4]);c.beginPath();c.moveTo(X(i),pad.t);c.lineTo(X(i),h-pad.b);c.stroke();c.setLineDash([]);c.beginPath();c.arc(X(i),Y(p.v),5,0,TAU);c.fillStyle=col;c.fill()}
-}
-const hcv=$('#hist');
-hcv.addEventListener('pointermove',e=>{if(!series.length)return;const r=hcv.getBoundingClientRect(),pl=40,pr=12,x=e.clientX-r.left;
-  const i=Math.max(0,Math.min(series.length-1,Math.round((x-pl)/(r.width-pl-pr)*(series.length-1))));hx=i;drawHist(1);
-  const p=series[i],t=$('#htip'),d=new Date(p.t);t.innerHTML=`<b>${p.v.toFixed(1)}%</b>${d.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
-  t.style.left=Math.min(r.width-130,Math.max(0,x+12))+'px';t.style.top='10px';t.classList.add('on')});
-hcv.addEventListener('pointerleave',()=>{hx=null;$('#htip').classList.remove('on');drawHist(1)});
-const LOGT={drop:['Quedas','bad'],return:['Retornos',''],internet:['Internet','warn'],ip:['Troca de IP','warn'],scan:['Sistema',''],system:['Sistema',''],action:['Sistema','']};
-function renderLog(newId){
-  const chips=[['all','Todos'],['drop','Quedas'],['return','Retornos'],['internet','Internet'],['sys','Sistema']];
-  $('#logChips').innerHTML=chips.map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${logFilter===k}">${l}</button>`).join('');
-  const q=F.q.toLowerCase();
-  const list=events.filter(e=>logFilter==='all'||e.type===logFilter||(logFilter==='sys'&&['scan','system','action','ip'].includes(e.type))).filter(e=>!q||e.msg.toLowerCase().includes(q));
-  $('#logl').innerHTML=list.length?list.slice(0,80).map(e=>`<div class="lg ${e.id===newId?'new':''}" data-dev="${e.devId||''}" ${e.devId?'tabindex="0" role="button"':''}><i class="dot ${(LOGT[e.type]||['','' ])[1]}"></i><p>${esc(e.msg)}</p><time>${hm(e.t)}</time></div>`).join(''):`<div class="empty"><b>Sem eventos</b>Nada corresponde ao filtro atual.</div>`;
-}
-$('#logChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b){logFilter=b.dataset.f;renderLog()}});
-$('#logl').addEventListener('click',e=>{const r=e.target.closest('.lg');if(r&&r.dataset.dev)openModal(+r.dataset.dev,r)});
-
-/* ============ modal ============ */
-function openModal(id,opener){
-  cur=devices.find(d=>d.id===id);if(!cur)return;lastFocus=opener||document.activeElement;
-  const sel=$('#orgForm [name=os]');sel.innerHTML=Object.entries(OS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('');
-  fillModal(true);$('#mOv').classList.add('open');$('#msgRow').classList.remove('on');setTimeout(()=>$('#mod').focus(),50);
-}
-function closeModal(){$('#mOv').classList.remove('open');cur=null;try{lastFocus&&lastFocus.focus()}catch{}}
-function fillModal(full){
-  const d=cur,s=stOf(d),o=osOf(d);
-  $('#mOs').style.setProperty('--c',o.c);$('#mOs').innerHTML=ic(o.icon);
-  $('#mName').textContent=d.name;$('#mSub').innerHTML=`<span class="mono">${d.ip}</span> · ${esc(o.label)}${d.sys&&d.sys!==o.label?' · '+esc(d.sys):''}`;
-  const p=$('#mSt');p.textContent=ST[s].t;p.className='pill '+(ST[s].c==='ok'?'':ST[s].c);
-  $('#sNet').textContent=SEG[d.seg].name;$('#sAg').textContent=d.agent?'Instalado · v'+d.ver:'Sem agente';
-  $('#sPing').textContent=d.status==='offline'?'Sem resposta':d.lat+' ms';$('#sSeen').textContent=d.status==='online'?'agora':ago(d.seen);
-  $('#mNote').textContent=d.agent?'Dados enviados pelo agente STI. As ações remotas dependem da conexão e das permissões do agente.':'Equipamento descoberto pela rede, sem agente. O sistema mostrado vem do cadastro; o IP sozinho não revela o sistema.';
-  $('#kvId').innerHTML=[['Dispositivo',d.name],['IP',`<span class="mono">${d.ip}</span> <button class="btn icon sm" style="width:28px;height:28px;display:inline-flex;vertical-align:middle" data-copy="${d.ip}" aria-label="Copiar IP">${ic('copy')}</button>`],['Sistema',o.label],[d.agent?'Usuário conectado':'Usuário',d.user||'—'],['Status',ST[s].t],['Latência',d.status==='offline'?'—':d.lat+' ms']].map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('');
-  const net=d.net==='ok'?'Com internet':d.net==='blocked'?'Sem internet (portal)':'Não verificado';
-  $('#kvAg').innerHTML=[['ID permanente',`<span class="mono">STI-${String(d.id).padStart(4,'0')}</span>`],['Fabricante e modelo',d.model],['Número de série',`<span class="mono">${d.serial}</span>`],['Endereço MAC',`<span class="mono">${d.mac}</span>`],['Agente',d.agent?'v'+d.ver+(d.ver===LATEST?' (atual)':' (há nova versão)'):'Não instalado'],['Internet da máquina',net],['Último envio do agente',d.agent?(d.status==='online'?'agora':ago(d.seen)):'Nenhum']].map(([k,v])=>`<div><span>${k}</span><strong>${v}</strong></div>`).join('');
-  const on=d.status==='online',cpu=on&&d.agent?d.cpu:0,ram=on&&d.agent?d.ram:0,dk=on&&d.agent?d.disk:0;
-  const nm=d.agent?'':'';const set=(i,b,v)=>{$(i).textContent=d.agent&&on?v+'%':'—';requestAnimationFrame(()=>$(b).style.width=(d.agent&&on?v:0)+'%')};
-  set('#rCpu','#bCpu',cpu);set('#rRam','#bRam',ram);set('#rDisk','#bDisk',dk);
-  $('#rUp').textContent=d.agent&&on?`${d.up>=24?Math.floor(d.up/24)+' d ':''}${d.up%24} h`:'—';
-  if(full){const f=$('#orgForm');f.name.value=d.name;f.os.value=OS[d.os]?d.os:'unk';f.dept.value=d.dept;f.room.value=d.room;f.resp.value=d.resp}
-  ['#aRestart','#aShutdown','#aMsg'].forEach(i=>{$(i).disabled=!d.agent||!on;$(i).title=!d.agent?'Disponível apenas com agente':!on?'Equipamento offline':''});
-}
-$('#mClose').onclick=closeModal;$('#mOv').addEventListener('click',e=>{if(e.target.id==='mOv')closeModal()});
-$('#kvId').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{navigator.clipboard.writeText(b.dataset.copy)}catch{}toast(`IP ${b.dataset.copy} copiado`)});
-$('#orgForm').addEventListener('submit',e=>{e.preventDefault();const f=e.target,d=cur;
-  d.name=f.name.value.trim()||d.name;d.os=f.os.value;d.dept=f.dept.value.trim();d.room=f.room.value.trim();d.resp=f.resp.value.trim();
-  addEvent('system',`Cadastro de ${d.name} atualizado`,d);fillSelects();renderAll();fillModal();toast('Cadastro salvo')});
-function arm(btn,label,run){
-  if(btn.dataset.armed==='1'){btn.dataset.armed='0';btn.querySelector('span').textContent=btn.dataset.l;run();return}
-  btn.dataset.l=btn.querySelector('span').textContent;btn.dataset.armed='1';btn.querySelector('span').textContent='Confirmar?';
-  setTimeout(()=>{if(btn.dataset.armed==='1'){btn.dataset.armed='0';btn.querySelector('span').textContent=btn.dataset.l}},3000);
-}
-$('#aRestart').onclick=e=>arm(e.currentTarget,'Reiniciar',()=>{const d=cur;addEvent('action',`Reinício solicitado para ${d.name}`,d);setStatus(d,'offline',true);toast(`Reiniciando ${d.name}`,'warn');setTimeout(()=>{setStatus(d,'online',true);},5500)});
-$('#aShutdown').onclick=e=>arm(e.currentTarget,'Desligar',()=>{const d=cur;addEvent('action',`Desligamento solicitado para ${d.name}`,d);setStatus(d,'offline',true);toast(`${d.name} desligado`,'bad')});
-$('#aMsg').onclick=()=>{$('#msgRow').classList.toggle('on');$('#msgTxt').focus()};
-$('#msgSend').onclick=()=>{const t=$('#msgTxt').value.trim();if(!t)return toast('Escreva a mensagem antes de enviar','warn');addEvent('action',`Mensagem enviada para ${cur.name}`,cur);$('#msgTxt').value='';$('#msgRow').classList.remove('on');toast(`Mensagem enviada para ${cur.name}`)};
-
-/* ============ simulação ao vivo ============ */
-function setStatus(d,st,silent){
-  if(d.status===st)return;d.status=st;
-  if(st==='offline'){d.lat=0;if(!silent){}}else{d.lat=Math.max(1,d.base+rnd(-2,5));d.seen=new Date()}
-  const drop=st==='offline';
-  if(!(silent&&!drop&&false)){addEvent(drop?'drop':'return',`${d.name} (${d.ip}) ${drop?'perdeu comunicação':'voltou a responder'}`,d)}
-  notify(drop?'drop':'return',`${d.name} ${drop?'perdeu comunicação':'voltou a responder'}`,d);
-  beep(drop?'drop':'return');tvAlert(d,drop);
-  renderAll();if(cur&&cur.id===d.id)fillModal();
-}
-function tick(){
-  devices.forEach(d=>{if(d.status==='online'){d.lat=Math.max(1,Math.round(d.lat*.6+d.base*.4+rnd(-3,5)+(Math.random()<.015?rnd(80,160):0)));d.seen=new Date();d.cpu=Math.min(98,Math.max(2,d.cpu+rnd(-5,5)));d.ram=Math.min(97,Math.max(20,d.ram+rnd(-2,2)))}
-    d.hist.push(d.status==='online'?d.lat:0);d.hist.shift()});
-  const r=Math.random();
-  if(r<.22){const l=devices.filter(d=>d.status==='online'&&d.os!=='net'&&(d.seg!==119||Math.random()<.2));if(l.length)setStatus(l[rnd(0,l.length-1)],'offline')}
-  else if(r<.45){const l=devices.filter(d=>d.status==='offline');if(l.length)setStatus(l[rnd(0,l.length-1)],'online')}
-  else if(r<.55){const l=devices.filter(d=>d.agent&&d.seg!==119&&d.status==='online');if(l.length){const d=l[rnd(0,l.length-1)];d.net=d.net==='ok'?'blocked':'ok';
-    const m=d.net==='blocked'?'perdeu acesso à internet (portal)':'recuperou o acesso à internet';addEvent('internet',`${d.name} (${d.ip}) ${m}`,d);notify('internet',`${d.name} ${m}`,d)}}
-  renderAll();if(cur)fillModal();
-}
-setInterval(tick,6500);
-
-/* ============ notificações ============ */
-function notify(type,text,d){notifs.unshift({id:uid++,type,text,devId:d?d.id:null,t:new Date(),unread:true});if(notifs.length>40)notifs.pop();
-  if(type!=='return'||true)toast(text,type==='drop'?'bad':type==='internet'?'warn':'ok');renderNotifs()}
-function updateBell(){const n=notifs.filter(x=>x.unread).length,b=$('#bellBadge');b.hidden=!n;b.textContent=n>9?'9+':n;$('#monCount')}
-function renderNotifs(){
-  $('#nList').innerHTML=notifs.length?notifs.map(n=>`<button class="ni ${n.unread?'unread':''}" data-dev="${n.devId||''}"><i class="dot ${n.type==='drop'?'bad':n.type==='internet'?'warn':''}" style="margin-top:6px"></i><div><p>${esc(n.text)}</p><time>${hm(n.t)} · ${ago(n.t)}</time></div></button>`).join(''):`<div class="empty"><b>Sem ocorrências recentes</b>Quedas e retornos aparecem aqui.</div>`;
-  const u=notifs.filter(x=>x.unread).length;$('#nFoot').textContent=notifs.length?`${notifs.length} ocorrências · ${u} não lidas`:'Nenhuma notificação';updateBell();
-}
-$('#nList').addEventListener('click',e=>{const b=e.target.closest('.ni');if(b&&b.dataset.dev){closeDrawers();openModal(+b.dataset.dev,b)}});
-$('#nClear').onclick=()=>{notifs=[];renderNotifs()};
-function closeDrawers(){['#notif','#sndP','#lookP'].forEach(s=>$(s).classList.remove('open'));['#btnBell','#btnSnd','#btnLook'].forEach(b=>$(b).setAttribute('aria-expanded','false'))}
-function drawer(id,btn){const el=$(id),op=!el.classList.contains('open');closeDrawers();if(op){el.classList.add('open');$(btn).setAttribute('aria-expanded','true')}return op}
-$('#btnBell').onclick=()=>{if(drawer('#notif','#btnBell')){notifs.forEach(n=>n.unread=false);setTimeout(renderNotifs,1200)}};
-$('#btnSnd').onclick=()=>drawer('#sndP','#btnSnd');$('#btnLook').onclick=()=>drawer('#lookP','#btnLook');$('#lClose').onclick=closeDrawers;$('#sClose').onclick=closeDrawers;
-document.addEventListener('pointerdown',e=>{if(!e.target.closest('.drawer,#btnBell,#btnSnd,#btnLook'))closeDrawers()});
-
-/* ============ som ============ */
-const snd={on:store.get('sti.snd.on',false),vol:store.get('sti.snd.vol',70),url:null,name:null,ctx:null};
-function tone(f,t0,dur,v){const c=snd.ctx||(snd.ctx=new(window.AudioContext||window.webkitAudioContext)()),o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f;
-  g.gain.setValueAtTime(0,c.currentTime+t0);g.gain.linearRampToValueAtTime(v,c.currentTime+t0+.02);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+t0+dur);o.connect(g).connect(c.destination);o.start(c.currentTime+t0);o.stop(c.currentTime+t0+dur+.05)}
-function beep(kind,force){
-  if(!snd.on&&!force)return;const v=snd.vol/100;
-  try{if(snd.url){const a=new Audio(snd.url);a.volume=v;a.play();setTimeout(()=>a.pause(),10000);return}
-    if(kind==='drop'){tone(520,0,.18,.25*v);tone(392,.2,.3,.25*v)}else{tone(392,0,.14,.2*v);tone(587,.16,.25,.2*v)}}catch{}
-}
-function syncSnd(){$('#sToggle').setAttribute('aria-pressed',snd.on);$('#sToggle').textContent=snd.on?'Desativar alertas sonoros':'Ativar alertas sonoros';$('#sVol').value=snd.vol;$('#sVolV').textContent=snd.vol+'%';$('#sName').textContent=snd.name||'Som padrão do STI';
-  $('#btnSnd').innerHTML=ic(snd.on?'sound':'sound')+'';$('#btnSnd').style.color=snd.on?'var(--accent)':''}
-$('#sToggle').onclick=()=>{snd.on=!snd.on;store.set('sti.snd.on',snd.on);syncSnd();if(snd.on)beep('return',true);toast(snd.on?'Alertas sonoros ativados':'Alertas sonoros desativados')};
-$('#sVol').oninput=e=>{snd.vol=+e.target.value;store.set('sti.snd.vol',snd.vol);syncSnd()};
-$('#sTest').onclick=()=>beep('drop',true);$('#sPick').onclick=()=>$('#sFile').click();
-$('#sFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>10*1048576)return toast('Arquivo acima de 10 MB','warn');if(snd.url)URL.revokeObjectURL(snd.url);snd.url=URL.createObjectURL(f);snd.name=f.name;syncSnd();toast('Áudio selecionado: '+f.name)};
-$('#sDef').onclick=()=>{snd.url=null;snd.name=null;syncSnd();toast('Som padrão restaurado')};
-
-/* ============ toast, tema, tv ============ */
-function toast(msg,kind=''){const t=document.createElement('div');t.className='toast '+kind;t.innerHTML=`<i></i><span>${esc(msg)}</span>`;const w=$('#toasts');w.appendChild(t);while(w.children.length>3)w.firstChild.remove();setTimeout(()=>{t.style.transition='.3s';t.style.opacity='0';t.style.transform='translateY(8px)';setTimeout(()=>t.remove(),300)},3200)}
-function setTheme(t){document.documentElement.dataset.theme=t;store.set('sti.theme',t);$('#btnTheme').innerHTML=ic(t==='dark'?'sun':'moon');if(view==='history')drawHist(1)}
-const ACC={violet:'Violeta',blue:'Azul',rose:'Rosa',mono:'Grafite'};
-function setAccent(a){document.documentElement.dataset.accent=a;store.set('sti.accent',a);$$('#swatches .sw').forEach(b=>b.setAttribute('aria-pressed',b.dataset.a===a));if(view==='history')drawHist(1)}
-$('#swatches').addEventListener('click',e=>{const b=e.target.closest('.sw');if(b){setAccent(b.dataset.a);toast('Cor de destaque: '+ACC[b.dataset.a])}});
-$('#btnTheme').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
-function tvMode(on){document.body.classList.toggle('tv',on);if(on){try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen()}catch{};setView('overview')}else{try{document.fullscreenElement&&document.exitFullscreen()}catch{}}renderDevices();setTimeout(renderDevices,150);setTimeout(renderDevices,700)}
-$('#btnTv').onclick=()=>tvMode(true);$('#tvExit').onclick=()=>tvMode(false);
-document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('tv'))tvMode(false)});
-function tvAlert(d,drop){if(!document.body.classList.contains('tv'))return;const n=document.createElement('div');n.className='tvn '+(drop?'':'ok');n.innerHTML=`<b>${esc(d.name)}</b>${drop?'perdeu comunicação':'voltou a responder'} · <span class="mono">${d.ip}</span>`;const s=$('#tvStack');s.appendChild(n);while(s.children.length>4)s.firstChild.remove();setTimeout(()=>n.remove(),12000)}
-
-/* ============ mapa por sala e atenção ============ */
-const dur=d=>{const m=Math.max(0,(Date.now()-d)/60000|0);if(m<1)return'menos de 1 min';if(m<60)return m+' min';const h=m/60|0;return h<24?h+' h '+(m%60)+' min':(h/24|0)+' d'};
-const tip=$('#tip');
-function renderRooms(){
-  const g={};devices.forEach(d=>{(g[d.room]??=[]).push(d)});
-  const dim=F.status!=='all'||F.q||F.dept||F.resp||F.room;
-  const tiles=Object.entries(g).map(([room,l])=>{const off=l.filter(d=>d.status==='offline').length,att=l.filter(d=>stOf(d)==='attention').length;
-    return{room,l,off,att,on:l.length-off,depts:[...new Set(l.map(d=>d.dept))].join(', '),score:off*10+att}})
-    .sort((a,b)=>b.score-a.score||a.room.localeCompare(b.room,'pt-BR',{numeric:true}));
-  $('#rooms').innerHTML=tiles.map(t=>`<div class="room ${t.off?'has-off':t.att?'has-att':''}"><button class="room-h" data-room="${esc(t.room)}" title="Filtrar a lista por esta sala"><b>${esc(t.room)}</b><em>${t.on}/${t.l.length}</em><span>${esc(t.depts)}</span></button><div class="chipgrid">${t.l.map(d=>{const s=stOf(d),o=osOf(d),m=dim&&!devMatches(d,true)?' dim':'';return`<button class="cell ${s}${m}" data-id="${d.id}" aria-label="${esc(d.name)}, ${ST[s].t}">${ic(o.icon)}</button>`}).join('')}</div></div>`).join('');
-}
-function renderAttention(){
-  const it=[];
-  devices.forEach(d=>{
-    if(d.status==='offline')it.push({d,w:3,k:'bad',t:'Sem resposta há '+dur(d.seen),o:Date.now()-d.seen});
-    else if(d.lat>100)it.push({d,w:2,k:'warn',t:'Latência de '+d.lat+' ms',o:d.lat});
-    else if(d.net==='blocked')it.push({d,w:1,k:'warn',t:'Sem internet: não entrou no portal',o:0});
-  });
-  it.sort((a,b)=>b.w-a.w||b.o-a.o);
-  $('#attSub').textContent=it.length?`${it.length} ${it.length>1?'itens':'item'} para verificar`:'Nada pendente agora';
-  const top=it.slice(0,6);
-  $('#attList').innerHTML=top.length?top.map(x=>`<button class="att" data-id="${x.d.id}"><span class="os" style="--c:${x.k==='bad'?'var(--bad)':'var(--warn)'}">${ic(x.k==='bad'?'power':'pulse')}</span><div><b>${esc(x.d.name)}</b><span>${esc(x.t)}</span></div><span class="mono">${x.d.ip}</span></button>`).join('')+(it.length>6?`<p class="sub" style="padding:6px 4px">e mais ${it.length-6}. Use os filtros da lista para ver todos.</p>`:''):`<div class="empty" style="padding:24px 0"><b>Tudo em ordem</b>Nenhuma queda ou lentidão agora.</div>`;
-}
-function tvCard(d){const s=stOf(d),o=osOf(d),off=s==='offline';
-  return`<button class="tvc ${s}" data-id="${d.id}" style="--sc:${stColor(s)}"><span class="os" style="--c:${o.c}">${ic(o.icon)}</span><div class="tvm"><b>${esc(d.name)}</b><span class="tl2 mono">${d.ip}</span><span class="tl2">${off?'Offline há '+dur(d.seen):esc(d.dept)+' · '+esc(d.room)}</span></div><div class="val">${off?'OFF':d.lat+'<small>ms</small>'}${d.net==='blocked'?`<i class="tvnet">${ic('wifioff')}</i>`:''}</div></button>`}
-function tvFit(n){
-  const g=$('#grid'),w=g.clientWidth,h=g.clientHeight;if(!w||!h||!n)return;
-  const gap=10;let best={s:0,c:1,r:n,cw:w,ch:h};
-  for(let c=1;c<=n;c++){const r=Math.ceil(n/c),cw=(w-gap*(c-1))/c,ch=(h-gap*(r-1))/r,sc=Math.min(cw/2.7,ch);if(sc>best.s)best={s:sc,c,r,cw,ch}}
-  g.style.gridTemplateColumns=`repeat(${best.c},minmax(0,1fr))`;g.style.gridTemplateRows=`repeat(${best.r},minmax(0,1fr))`;
-  g.style.fontSize=Math.max(9,Math.min(best.ch/4.6,best.cw/17,26))+'px';
-}
-$('#rooms').addEventListener('click',e=>{
-  const c=e.target.closest('.cell');if(c)return openModal(+c.dataset.id,c);
-  const h=e.target.closest('.room-h');if(h){F.room=h.dataset.room;$('#fRoom').value=F.room;renderDevices();toast('Lista filtrada pela sala '+F.room);$('#devPanel').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}});
-$('#rooms').addEventListener('pointerover',e=>{
-  const c=e.target.closest('.cell');if(!c){tip.classList.remove('on');return}
-  const d=devices.find(x=>x.id==c.dataset.id),s=stOf(d),r=c.getBoundingClientRect(),w=$('#rwrap').getBoundingClientRect();
-  tip.innerHTML=`<b>${esc(d.name)}</b><span class="mono">${d.ip}</span> · ${ST[s].t}${d.status==='online'?' · '+d.lat+' ms':''}<br><span style="color:var(--muted)">${esc(d.user||d.resp)}</span>`;
-  let y=r.top-w.top-62;if(y<0)y=r.bottom-w.top+8;
-  tip.style.left=Math.min(w.width-220,Math.max(0,r.left-w.left-10))+'px';tip.style.top=y+'px';tip.classList.add('on')});
-$('#rooms').addEventListener('pointerleave',()=>tip.classList.remove('on'));
-$('#attList').addEventListener('click',e=>{const b=e.target.closest('.att');if(b)openModal(+b.dataset.id,b)});
-
-/* ============ escaneamento ============ */
-function scan(){
-  if(scanning)return;scanning=true;$('#btnScan').disabled=true;const pill=$('#scanPill'),bar=$('#scanBar'),txt=$('#scanTxt');pill.classList.add('on');
-  if(view!=='overview')toast('Escaneando a rede…');
-  let p=0,pa=0;const iv=setInterval(()=>{p+=rnd(3,8);const cells=$$('#rooms .cell'),a=Math.floor(Math.min(p,100)/100*cells.length);for(let k=pa;k<a;k++)cells[k].classList.add('ping');pa=a;const s=[116,117,118][Math.min(2,p/34|0)],h=rnd(1,254);
-    bar.style.width=Math.min(100,p)+'%';txt.innerHTML=`Escaneando <span class="mono">10.2.${s}.${h}</span> · ${Math.min(100,p)}%`;
-    if(p>=100){clearInterval(iv);scanning=false;$('#btnScan').disabled=false;
-      const isNew=Math.random()<.7;let msg=`Escaneamento concluído: ${devices.filter(d=>d.status==='online').length} respostas`;
-      if(isNew){const s=[116,117,118][rnd(0,2)],host=rnd(100,230);const types=[['and','Android 15','Android desconhecido'],['ios','iOS 19','iPhone desconhecido'],['unk','','Dispositivo novo']],t=types[rnd(0,2)];
-        const d={id:uid++,seg:s,ip:`10.2.${s}.${host}`,name:t[2]+' '+host,os:t[0],sys:t[1],dept:'Não informado',room:'—',resp:'Sem responsável',user:null,agent:false,ver:null,status:'online',lat:rnd(4,40),base:12,cpu:0,ram:0,disk:0,up:0,net:'unknown',mac:'—',serial:'—',model:'—',seen:new Date(),hist:Array(22).fill(12),upd:null};
-        devices.push(d);fillSelects();msg+=` · 1 novo: ${d.name} (${d.ip})`;addEvent('scan',msg,d);notify('return',`Novo dispositivo: ${d.name}`,d)}
-      else addEvent('scan',msg);
-      txt.textContent='Escaneamento concluído';setTimeout(()=>{pill.classList.remove('on');bar.style.width='0'},1800);toast(isNew?'Escaneamento concluído: 1 dispositivo novo':'Escaneamento concluído: nada novo');renderAll()}
-  },160);
-}
-$('#btnScan').onclick=scan;
-
-/* ============ exportar ============ */
-$('#btnCsv').onclick=()=>{const h=['Nome','IP','Faixa','Sistema','Setor','Sala','Responsável','Usuário','Status','Latência (ms)','Agente'];
-  const rows=devices.map(d=>[d.name,d.ip,SEG[d.seg].name,osOf(d).label,d.dept,d.room,d.resp,d.user||'',ST[stOf(d)].t,d.status==='online'?d.lat:'',d.agent?'v'+d.ver:'Sem agente']);
-  const csv='\ufeff'+[h,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='inventario-sti.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);toast('Inventário exportado')};
-
-/* ============ paleta de comandos ============ */
-let palItems=[],palSel=0;
-function palBuild(q){
-  q=q.toLowerCase().trim();const out=[];
-  const nav=[['overview','Visão geral','grid'],['116','Faixa de IP 116','globe'],['117','Faixa de IP 117','globe'],['118','Faixa de IP 118','globe'],['119','Servidores 119','server'],['mapping','Mapeamento','network'],['updates','Atualizações','refresh'],['history','Histórico','history']].map(([v,l,i])=>({g:'Ir para',l,i,k:'',run:()=>setView(v)}));
-  const acts=[{g:'Ações',l:'Escanear rede',i:'scan',k:'',run:scan},{g:'Ações',l:'Ativar modo TV',i:'tv',k:'T',run:()=>tvMode(true)},{g:'Ações',l:'Alternar tema claro/escuro',i:'sun',k:'',run:()=>$('#btnTheme').click()},{g:'Ações',l:'Exportar inventário em CSV',i:'download',k:'',run:()=>$('#btnCsv').click()},{g:'Ações',l:'Atualizar todos os agentes online',i:'up',k:'',run:()=>{setView('updates');$('#btnUpAll').click()}}];
-  const devs=devices.map(d=>({g:'Dispositivos',l:d.name,i:osOf(d).icon,k:d.ip,run:()=>openModal(d.id)}));
-  const all=[...nav,...acts,...devs];
-  const m=all.filter(x=>!q||(x.l+' '+x.k).toLowerCase().includes(q));
-  return q?m.slice(0,14):[...nav,...acts].slice(0,13);
-}
-function palRender(){
-  const L=$('#palList');let g='',h='';
-  palItems.forEach((x,i)=>{if(x.g!==g){g=x.g;h+=`<li class="grp" role="presentation">${g}</li>`}h+=`<li role="option" data-i="${i}" aria-selected="${i===palSel}">${ic(x.i)}<b>${esc(x.l)}</b>${x.k?`<small>${esc(x.k)}</small>`:''}</li>`});
-  L.innerHTML=h||`<li class="grp">Nada encontrado</li>`;const s=$('[aria-selected=true]',L);if(s)s.scrollIntoView({block:'nearest'});
-}
-function palOpen(){$('#palOv').classList.add('open');$('#palIn').value='';palItems=palBuild('');palSel=0;palRender();setTimeout(()=>$('#palIn').focus(),30)}
-function palClose(){$('#palOv').classList.remove('open')}
-function palRun(i){const x=palItems[i];if(!x)return;palClose();setTimeout(x.run,80)}
-$('#palIn').addEventListener('input',e=>{palItems=palBuild(e.target.value);palSel=0;palRender()});
-$('#palIn').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){e.preventDefault();palSel=(palSel+1)%Math.max(1,palItems.length);palRender()}else if(e.key==='ArrowUp'){e.preventDefault();palSel=(palSel-1+palItems.length)%Math.max(1,palItems.length);palRender()}else if(e.key==='Enter')palRun(palSel)});
-$('#palList').addEventListener('click',e=>{const li=e.target.closest('[data-i]');if(li)palRun(+li.dataset.i)});
-$('#palOv').addEventListener('click',e=>{if(e.target.id==='palOv')palClose()});$('#btnPal').onclick=palOpen;
-
-/* ============ eventos gerais ============ */
-$('#nav').addEventListener('click',e=>{const b=e.target.closest('.nav-i');if(b)setView(b.dataset.view)});
-$('#segs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)setView(b.dataset.go)});
-function setStatusFilter(s){F.status=s;$$('#statusChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.status===s));$$('.kpi').forEach(k=>k.setAttribute('aria-pressed',k.dataset.status===s));renderDevices()}
-$('#statusChips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)setStatusFilter(b.dataset.status)});
-$('#kpis').addEventListener('click',e=>{const b=e.target.closest('.kpi');if(b){setStatusFilter(b.dataset.status);$('#devPanel').scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'})}});
-[['#fDept','dept'],['#fRoom','room'],['#fResp','resp'],['#fGroup','group']].forEach(([s,k])=>$(s).addEventListener('change',e=>{F[k]=e.target.value;renderDevices()}));
-$('#fClear').onclick=()=>{F.dept=F.room=F.resp=F.group=F.q='';$('#q').value='';['#fDept','#fRoom','#fResp','#fGroup'].forEach(s=>$(s).value='');setStatusFilter('all')};
-let qt;$('#q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value.trim();if(['mapping','updates'].includes(view))setView('overview');renderDevices();if(view==='history')renderLog()},120)});
-$('#grid').addEventListener('click',e=>{const b=e.target.closest('.dev,.tvc');if(b)openModal(+b.dataset.id,b)});
-$('#grid').addEventListener('pointermove',e=>{const b=e.target.closest('.dev');if(!b)return;const r=b.getBoundingClientRect();b.style.setProperty('--mx',(e.clientX-r.left)+'px');b.style.setProperty('--my',(e.clientY-r.top)+'px')});
-$('#btnMenu').onclick=()=>document.body.classList.toggle('nav-open');
-document.addEventListener('pointerdown',e=>{if(document.body.classList.contains('nav-open')&&!e.target.closest('#side,#btnMenu'))document.body.classList.remove('nav-open')});
-document.addEventListener('keydown',e=>{
-  const typing=/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
-  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();$('#palOv').classList.contains('open')?palClose():palOpen();return}
-  if(e.key==='Escape'){if($('#palOv').classList.contains('open'))return palClose();if($('#mOv').classList.contains('open'))return closeModal();closeDrawers();if(document.body.classList.contains('tv'))tvMode(false);return}
-  if(typing)return;
-  if(e.key==='/'){e.preventDefault();$('#q').focus()}
-  else if(e.key.toLowerCase()==='t')tvMode(!document.body.classList.contains('tv'));
-});
-$('#mOv').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=$$('button:not([disabled]),input,select,textarea',$('#mod')).filter(x=>x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];
-  if(e.shiftKey&&(document.activeElement===a||document.activeElement===$('#mod'))){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
-window.addEventListener('resize',()=>{moveInd();if(document.body.classList.contains('tv'))renderDevices();if(view==='history')drawHist(1)});
-
-/* relógio */
-function clock(){const n=new Date(),t=n.toLocaleTimeString('pt-BR'),d=n.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
-  $('#clk').textContent=t;$('#clkd').textContent=d;$('#tvClk').textContent=t}
-setInterval(clock,1000);clock();
-
-/* início */
-(function init(){
-  setAccent(store.get('sti.accent','violet'));setTheme(store.get('sti.theme','dark'));
-  snd.on=store.get('sti.snd.on',false);snd.vol=store.get('sti.snd.vol',70);syncSnd();
-  fillSelects();
-  for(let i=0;i<10;i++){kh.tot.push(devices.length);const c=counts();kh.on.push(c.on+rnd(-1,1));kh.off.push(Math.max(0,c.off+rnd(-1,1)));kh.lat.push(c.avg+rnd(-3,3))}
-  const h=(location.hash||'#overview').slice(1);setView(['overview','116','117','118','119','mapping','updates','history'].includes(h)?h:'overview',false);
-  renderAll();renderNotifs();
-  requestAnimationFrame(moveInd);
-})();
-</script>
+  <script src="/static/som.js"></script>
+  <script src="/static/releases.js"></script>
+  <script src="/static/painel.js"></script>
 </body>
 </html>
