@@ -7,17 +7,16 @@
   <title>STI • Command Center Premium</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="/static/vendor/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/static/painel.css">
-  <link rel="stylesheet" href="/static/premium-effects.css">
-  <link rel="stylesheet" href="/static/operations-ui.css?v=20261203-2">
+  <link rel="stylesheet" href="/static/command-center.css?v=20261203-1">
 </head>
 <body>
   <div class="layout">
-    <aside class="sidebar" id="adminSidebar" aria-label="Navegação principal">
-      <div class="sidebar-shell">
-      <div class="brand">
+    <aside class="sidebar command-rail" id="adminSidebar" aria-label="Navegação principal">
+      <div class="sidebar-shell rail-shell">
+      <div class="brand rail-brand">
         <div class="logo-badge">
           <img src="/static/logo.png" alt="Logo STI">
           <svg class="logo-fallback" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
@@ -34,14 +33,14 @@
         </div>
       </div>
 
-      <div class="date-time-box float-card">
+      <div class="date-time-box rail-clock">
         <span class="date-label">Hora e Data</span>
         <div class="time-live" id="liveTime">00:00:00</div>
         <div class="date-live" id="liveDate">--</div>
       </div>
 
-      <div class="side-section-title">Navegação</div>
-      <nav class="nav-menu float-card" id="navMenu">
+      <div class="side-section-title rail-label">Navegação</div>
+      <nav class="nav-menu rail-menu" id="navMenu">
         <button class="nav-item active" aria-current="page" data-view="overview"><span class="nav-icon">{{ icon('grid') }}</span><span>Visão Geral</span></button>
         <button class="nav-item" data-view="116"><span class="nav-icon">{{ icon('globe') }}</span><span>Faixa de IP 116</span></button>
         <button class="nav-item" data-view="117"><span class="nav-icon">{{ icon('globe') }}</span><span>Faixa de IP 117</span></button>
@@ -53,8 +52,8 @@
       </nav>
       </div>
 
-      <div class="side-section-title">Resumo Rápido</div>
-      <div class="mini-stats float-card">
+      <div class="side-section-title rail-label">Resumo da rede</div>
+      <div class="mini-stats rail-summary">
         <div class="mini-stat">
           <div class="left"><span>{{ icon('check') }}</span><span>Online</span></div>
           <div class="value" id="sideOnline">0</div>
@@ -72,7 +71,7 @@
 
     <button type="button" id="navBackdrop" class="nav-backdrop" aria-label="Fechar navegação" hidden></button>
     <main class="content" id="adminContent" tabindex="-1">
-      <header>
+      <header class="command-topbar">
         <div class="toolbar">
           <button type="button" id="btnMobileNav" class="toolbar-icon-btn mobile-navigation" aria-label="Abrir navegação" aria-expanded="false" aria-controls="adminSidebar">{{ icon('menu') }}</button>
           <div class="search-wrap">
@@ -188,13 +187,13 @@
             <div class="tv-clock" role="timer" aria-label="Relógio local"><time id="tvLiveTime">--:--:--</time><span id="tvLiveDate"></span></div>
             <button type="button" class="tool-btn tv-exit" id="exitTv" aria-label="Sair do modo TV">{{ icon('close') }} Sair do modo TV</button>
           </div>
-          <div class="operations-hero">
+          <div class="cc-overview-header">
             <div class="operations-hero-copy">
-              <div class="operations-kicker"><span class="signal-bars"><i></i><i></i><i></i></span> STI · CENTRO DE OPERAÇÕES</div>
-              <h2>Visão da rede, <em>sem ruído.</em></h2>
-              <p>Disponibilidade, inventário e atenção operacional em uma única leitura.</p>
+              <div class="operations-kicker"><span class="signal-bars"><i></i><i></i><i></i></span> CONSOLE / REDE INTERNA</div>
+              <h2>Command <em>Center</em></h2>
+              <p>Uma sala de controle objetiva para acompanhar toda a sua infraestrutura.</p>
             </div>
-            <div class="operations-hero-side">
+            <div class="cc-overview-meta">
               <span class="sync-pill" id="syncStatus" role="status">Aguardando leitura</span>
               <div class="tab-pill">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18"></path><path d="M3 6h18"></path><path d="M3 18h18"></path></svg>
@@ -203,7 +202,7 @@
             </div>
           </div>
 
-          <section class="monitoring-command-strip" aria-label="Situação operacional da rede">
+          <section class="monitoring-command-strip cc-signal-strip" aria-label="Situação operacional da rede">
             <div class="command-strip-main">
               <span class="command-strip-pulse" aria-hidden="true"></span>
               <div><span>OPERAÇÃO DA REDE</span><strong id="monitoringStatusText">Monitoramento ativo</strong></div>
@@ -213,7 +212,7 @@
             <div class="command-strip-stat sync"><span>Última leitura</span><strong id="monitorUpdatedAt">Aguardando</strong></div>
           </section>
 
-          <div class="metrics-grid">
+          <div class="metrics-grid cc-metrics-grid">
             <article class="metric-card total" role="button" tabindex="0" data-status="all" aria-pressed="true">
               <div class="metric-top">
                 <div class="metric-label">Total Mapeado</div>
@@ -256,7 +255,7 @@
             </article>
           </div>
 
-          <div class="overview-grid">
+          <div class="overview-grid cc-workspace">
             <article class="panel devices-panel">
               <div class="devices-head">
                 <div>
