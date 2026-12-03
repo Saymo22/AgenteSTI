@@ -237,7 +237,7 @@ function init() {
       updateFilterPill();
       renderAll();
       if (view === 'updates') loadReleases();
-      const viewNames = {overview:'Visão Geral','116':'Faixa IP 116','117':'Faixa IP 117','118':'Faixa IP 118','119':'Rede Servidor 119',mapping:'Mapeamento',history:'Histórico de Log'};
+      const viewNames = {overview:'Visão Geral','116':'Faixa IP 116','117':'Faixa IP 117','118':'Faixa IP 118','119':'Rede Servidor 119',mapping:'Mapeamento',rooms:'Mapa por sala',history:'Histórico de Log'};
       addEventLog('info', 'Navegação do painel', `A visualização foi alterada para ${viewNames[view] || view}.`, new Date());
     }
 
@@ -249,6 +249,7 @@ function init() {
         '118': 'Faixa 10.2.118.x',
         '119': 'Rede Servidor 10.2.119.x',
         mapping: 'Visualização por rede',
+        rooms: 'Mapa por sala',
         history: 'Eventos e logs',
         updates: 'Versões e releases'
       };
@@ -594,7 +595,44 @@ function renderLogs() {
       renderSegments();
       renderDevices();
       renderMapping();
+      renderRoomMap();
       renderLogs();
+    }
+
+    function renderRoomMap() {
+      const container = document.getElementById('roomMapGrid');
+      const summary = document.getElementById('roomMapSummary');
+      if (!container || !summary) return;
+      const rooms = new Map();
+      for (const device of state.devices) {
+        const room = String(device.organization?.room || '').trim() || 'Sala não informada';
+        if (!rooms.has(room)) rooms.set(room, []);
+        rooms.get(room).push(device);
+      }
+      const ordered = [...rooms.entries()].sort((a,b) => a[0].localeCompare(b[0], 'pt-BR', {numeric:true}));
+      const online = state.devices.filter(device => device.online).length;
+      summary.textContent = `${ordered.length} salas · ${state.devices.length} dispositivos · ${online} online`;
+      if (!ordered.length) {
+        container.innerHTML = '<div class="room-map-empty"><strong>Nenhum dispositivo no inventário</strong><span>Os equipamentos aparecerão aqui quando forem mapeados.</span></div>';
+        return;
+      }
+      container.innerHTML = ordered.map(([room, devices]) => {
+        const active = devices.filter(device => device.online).length;
+        const attention = devices.filter(device => device.online && Number(device.latency || 0) > 100).length;
+        const offline = devices.length - active;
+        const department = [...new Set(devices.map(device => device.organization?.department).filter(Boolean))];
+        const cards = devices.map(device => {
+          const status = !device.online ? 'offline' : Number(device.latency || 0) > 100 ? 'warning' : 'online';
+          const key = escapeHtml(deviceKey(device));
+          return `<button type="button" class="room-device ${status}" data-room-device="${key}" title="Abrir ${escapeHtml(getDeviceIdentity(device).name)}">
+            <span class="room-device-indicator"></span><span class="room-device-copy"><strong>${escapeHtml(getDeviceIdentity(device).name)}</strong><small>${escapeHtml(device.ip || 'IP não informado')}</small></span>
+            <span class="room-device-state">${status === 'offline' ? 'OFF' : status === 'warning' ? `${escapeHtml(device.latency)} ms` : 'ON'}</span>
+          </button>`;
+        }).join('');
+        return `<article class="room-map-card"><header><span class="room-map-icon">${uiIcon('grid')}</span><div class="room-map-heading"><h3>${escapeHtml(room)}</h3><p>${escapeHtml(department.join(' · ') || 'Setor não informado')}</p></div><span class="room-map-count">${devices.length}<small> ativos</small></span></header>
+          <div class="room-map-stats"><span><i class="room-state online"></i>${active} online</span><span><i class="room-state offline"></i>${offline} offline</span>${attention ? `<span><i class="room-state warning"></i>${attention} atenção</span>` : ''}</div>
+          <div class="room-map-devices">${cards}</div></article>`;
+      }).join('');
     }
 
     function getFilteredDevices() {
@@ -672,6 +710,9 @@ function renderLogs() {
         card.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openModal(card.dataset.reference); }
         });
+      });
+      document.getElementById('roomMapGrid')?.querySelectorAll('[data-room-device]').forEach(button => {
+        button.addEventListener('click', () => openModal(button.dataset.roomDevice));
       });
     }
 
@@ -808,8 +849,8 @@ function renderLogs() {
           </article>
         `;
       }).join('');
-      el.segmentsGrid.innerHTML = html || `<div class="empty-state">Sem segmentos disponíveis.</div>`;
-      el.mappingSegmentsGrid.innerHTML = html || `<div class="empty-state">Sem segmentos disponíveis.</div>`;
+      if (el.segmentsGrid) el.segmentsGrid.innerHTML = html || `<div class="empty-state">Sem segmentos disponíveis.</div>`;
+      if (el.mappingSegmentsGrid) el.mappingSegmentsGrid.innerHTML = html || `<div class="empty-state">Sem segmentos disponíveis.</div>`;
     }
 
     function renderMapping() {

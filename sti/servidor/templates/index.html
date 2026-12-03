@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <script src="/static/vendor/chart.umd.min.js"></script>
   <link rel="stylesheet" href="/static/painel.css">
-  <link rel="stylesheet" href="/static/command-center.css?v=20261203-1">
+  <link rel="stylesheet" href="/static/command-center.css?v=20261203-2">
 </head>
 <body>
   <div class="layout">
@@ -47,6 +47,7 @@
         <button class="nav-item" data-view="118"><span class="nav-icon">{{ icon('globe') }}</span><span>Faixa de IP 118</span></button>
         <button class="nav-item" data-view="119"><span class="nav-icon">{{ icon('monitor') }}</span><span>Rede Servidor 119</span></button>
         <button class="nav-item" data-view="mapping"><span class="nav-icon">{{ icon('network') }}</span><span>Mapeamento</span></button>
+        <button class="nav-item" data-view="rooms"><span class="nav-icon">{{ icon('grid') }}</span><span>Mapa por sala</span></button>
         <button class="nav-item" data-view="updates"><span class="nav-icon">{{ icon('refresh') }}</span><span>Atualizações</span></button>
         <button class="nav-item" data-view="history"><span class="nav-icon">{{ icon('history') }}</span><span>Histórico de Log</span></button>
       </nav>
@@ -319,15 +320,6 @@
                 </div>
               </article>
 
-              <article class="panel">
-                <div class="panel-head">
-                  <div>
-                    <h3>Segmentos</h3>
-                    <p>Resumo por faixa de IP e servidores.</p>
-                  </div>
-                </div>
-                <div class="segments-grid" id="segmentsGrid"></div>
-              </article>
             </aside>
           </div>
         </section>
@@ -352,6 +344,23 @@
               <div class="segments-grid" id="mappingSegmentsGrid"></div>
             </div>
           </div>
+        </section>
+
+        <section class="view" id="view-rooms">
+          <div class="section-title-row">
+            <div class="section-title">
+              <h2>Mapa por sala</h2>
+              <p>Veja a ocupação e o estado dos equipamentos em cada sala. Selecione um dispositivo para abrir seus detalhes.</p>
+            </div>
+            <div class="tab-pill"><span>{{ icon('grid') }} Visão física</span></div>
+          </div>
+          <div class="room-map-toolbar">
+            <span class="room-map-key"><i class="room-state online"></i> Online</span>
+            <span class="room-map-key"><i class="room-state offline"></i> Offline</span>
+            <span class="room-map-key"><i class="room-state warning"></i> Atenção</span>
+            <span class="room-map-total" id="roomMapSummary">Carregando salas…</span>
+          </div>
+          <div class="room-map-grid" id="roomMapGrid" aria-live="polite"></div>
         </section>
 
         {% include 'components/releases.html' %}
