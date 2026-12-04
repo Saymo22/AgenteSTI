@@ -15,6 +15,28 @@
 
 <div class="stripe" aria-hidden="true"></div>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="netlines" aria-hidden="true">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <g class="nl-paths">
+      <path d="M-60 160C220 120 300 340 560 300S980 120 1240 220s260 260 420 240"/>
+      <path d="M-40 620C260 700 360 480 620 520s380 220 640 140 300-260 420-220"/>
+      <path d="M120-40c60 220 260 280 300 500s-40 380 180 500"/>
+      <path d="M1480-40c-80 220-300 260-320 480s60 380-180 500"/>
+      <path d="M300 940c40-220 260-260 340-420s120-320 380-360"/>
+      <path d="M1320 940c-20-200-240-260-300-420s-120-340-380-360"/>
+    </g>
+    <g class="nl-nodes">
+      <circle cx="220" cy="205" r="3.4"/>
+      <circle cx="560" cy="300" r="3.4"/>
+      <circle cx="1240" cy="220" r="3.4"/>
+      <circle cx="620" cy="520" r="3.4"/>
+      <circle cx="1260" cy="660" r="3.4"/>
+      <circle cx="420" cy="460" r="3.4"/>
+      <circle cx="1160" cy="420" r="3.4"/>
+      <circle cx="880" cy="780" r="3.4"/>
+    </g>
+  </svg>
+</div>
 
 <div class="app">
 <aside class="side" id="adminSidebar" data-legacy="sidebar-shell" aria-label="Navegação principal">
@@ -515,6 +537,7 @@
           <label for="organizationPlatform">Sistema ou tipo<select id="organizationPlatform" name="platform">
             <option value="">Automático / não informado</option><option>Windows</option><option>Linux</option>
             <option>Android</option><option>iOS</option><option>macOS</option><option>Impressora</option>
+            <option>Câmera</option><option>Roteador</option><option>Telefone</option>
             <option>Equipamento de rede</option><option>Outro</option>
           </select></label>
           <label for="organizationDepartment">Setor<input id="organizationDepartment" name="department" maxlength="120" autocomplete="off" placeholder="Ex.: Financeiro"></label>

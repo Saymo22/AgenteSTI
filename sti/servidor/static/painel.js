@@ -770,6 +770,9 @@ function renderLogs() {
       if (/\bios\b|\bipados\b|iphone|ipad/i.test(os)) return { cls: 'os-ios', name: 'iOS', icon: icons.apple };
       if (/\blinux\b|\bubuntu\b|\bdebian\b|\bfedora\b/i.test(os)) return { cls: 'os-linux', name: 'Linux', icon: icons.linux };
       if (/\bapple\b|\bmacos\b|mac os|macbook|\bimac\b|\bdarwin\b/i.test(os)) return { cls: 'os-apple', name: 'macOS', icon: icons.apple };
+      if (/^(c[âa]mera|ip ?cam|camera)\b/i.test(os.trim())) return { cls: 'os-camera', name: 'Câmera', icon: uiIcon('camera') };
+      if (/^(roteador|router|gateway)\b/i.test(os.trim())) return { cls: 'os-router', name: 'Roteador', icon: uiIcon('router') };
+      if (/^(telefone|phone|voip|smartphone)\b/i.test(os.trim())) return { cls: 'os-phone', name: 'Telefone', icon: uiIcon('phone') };
       if (os === 'Impressora') return { cls: 'os-printer', name: os, icon: uiIcon('printer') };
       if (os === 'Equipamento de rede') return { cls: 'os-network', name: os, icon: uiIcon('network') };
       if (os === 'Outro') return { cls: 'os-other', name: os, icon: uiIcon('monitor') };
@@ -788,6 +791,9 @@ function renderLogs() {
       const name = String(device.name || '').split('.')[0];
       const hints = [
         [/\b(?:iphone|ipad)(?:\b|[-_])/i, 'iOS'], [/\bandroid(?:\b|[-_])/i, 'Android'],
+        [/\b(?:cam|camera|câmera|ipcam)(?:\b|[-_])/i, 'Câmera'],
+        [/\b(?:router|roteador|gateway)(?:\b|[-_])/i, 'Roteador'],
+        [/\b(?:phone|telefone|voip)(?:\b|[-_])/i, 'Telefone'],
         [/\b(?:macbook|imac|mac-mini)(?:\b|[-_])/i, 'macOS'],
         [/\b(?:ubuntu|debian|fedora|linux)(?:\b|[-_])/i, 'Linux'],
         [/\b(?:windows|win10|win11)(?:\b|[-_])/i, 'Windows']
@@ -1927,7 +1933,7 @@ function initNotifications() {
       }
     }
 
-    const PREMIUM_ICONS = new Set(["grid", "monitor", "network", "history", "report", "search", "scan", "download", "bell", "menu", "close", "arrow", "logout", "sun", "list", "sound", "check", "clock", "pulse", "shield", "copy", "message", "power", "refresh", "pin", "cpu", "memory", "disk", "printer", "user", "filter", "globe", "alert"]);
+    const PREMIUM_ICONS = new Set(["grid", "monitor", "network", "history", "report", "search", "scan", "download", "bell", "menu", "close", "arrow", "logout", "sun", "list", "sound", "check", "clock", "pulse", "shield", "copy", "message", "power", "refresh", "pin", "cpu", "memory", "disk", "printer", "user", "filter", "globe", "alert", "camera", "router", "phone"]);
     function uiIcon(name) {
       const safe = PREMIUM_ICONS.has(name) ? name : 'monitor';
       return `<svg class="sti-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/static/icons/sti.svg#${safe}"></use></svg>`;

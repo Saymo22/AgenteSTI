@@ -5,7 +5,7 @@ import uuid
 from flask import jsonify, request
 
 FIELDS = ("department", "room", "responsible", "display_name", "platform")
-PLATFORMS = {'', 'Windows', 'Linux', 'Android', 'iOS', 'macOS', 'Impressora', 'Equipamento de rede', 'Outro'}
+PLATFORMS = {'', 'Windows', 'Linux', 'Android', 'iOS', 'macOS', 'Impressora', 'Câmera', 'Roteador', 'Telefone', 'Equipamento de rede', 'Outro'}
 
 
 def migrate_identification(conn, table):
