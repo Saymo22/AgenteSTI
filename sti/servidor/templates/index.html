@@ -160,64 +160,42 @@
       </button>
     </div>
 
-    <div class="hero">
-      <aside class="stack" id="overviewSideStack" data-legacy="overview-side-stack">
-        <article class="card health" id="networkHealthPanel">
-          <div class="chead">
-            <div><h3>Saúde da rede</h3><p class="sub">Disponibilidade e dispositivos que pedem atenção.</p></div>
-            <span class="pill" id="healthBadge"><span class="dot"></span>Estável</span>
+    <aside class="stack" id="overviewSideStack" data-legacy="overview-side-stack">
+      <article class="card health health-compact" id="networkHealthPanel" aria-label="Saúde da rede">
+        <div class="hc-ring">
+          <div class="ringx" id="healthCircle">
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#009C3B"/><stop offset=".55" stop-color="#FFDF00"/><stop offset="1" stop-color="#2F5BFF"/></linearGradient></defs>
+              <circle class="orb" cx="100" cy="100" r="88"/>
+              <circle class="tr" cx="100" cy="100" r="78"/>
+              <circle class="fg" id="ringFg" cx="100" cy="100" r="78" stroke-dasharray="490" stroke-dashoffset="490"/>
+            </svg>
+            <div class="t"><b id="healthPercent">0%</b><span>disponível</span><em id="hState">Aguardando leitura</em></div>
           </div>
-          <div class="hcol">
-            <div class="ringx" id="healthCircle">
-              <svg viewBox="0 0 200 200" aria-hidden="true">
-                <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#009C3B"/><stop offset=".55" stop-color="#FFDF00"/><stop offset="1" stop-color="#2F5BFF"/></linearGradient></defs>
-                <circle class="orb" cx="100" cy="100" r="88"/>
-                <circle class="tr" cx="100" cy="100" r="78"/>
-                <circle class="fg" id="ringFg" cx="100" cy="100" r="78" stroke-dasharray="490" stroke-dashoffset="490"/>
-                <g class="ringx-ticks" id="ringTicks" aria-hidden="true"></g>
-              </svg>
-              <div class="t"><b id="healthPercent">0%</b><span>disponível</span><em id="hState">Aguardando leitura</em></div>
+        </div>
+        <div class="hc-body">
+          <div class="hc-head">
+            <div class="hc-title"><h3>Saúde da rede</h3><span class="pill" id="healthBadge"><span class="dot"></span>Estável</span></div>
+          </div>
+          <div class="hc-stats">
+            <div class="hc-stat">
+              <div class="tl"><span><i class="dot"></i>Online</span><b id="healthOnlineText">0 · 0%</b></div>
+              <div class="track"><i id="healthOnlineBar" style="background:var(--ok)"></i></div>
+            </div>
+            <div class="hc-stat">
+              <div class="tl"><span><i class="dot bad"></i>Offline</span><b id="healthOfflineText">0 · 0%</b></div>
+              <div class="track"><i id="healthOfflineBar" style="background:var(--bad)"></i></div>
+            </div>
+            <div class="hc-stat">
+              <div class="tl"><span><i class="dot warn"></i>Latência alta</span><b id="healthLatencyText">0 · 0%</b></div>
+              <div class="track"><i id="healthLatencyBar" style="background:var(--warn)"></i></div>
             </div>
           </div>
-          <div class="hmid">
-              <div class="hh"><h3 id="hTitle">Disponibilidade</h3><span class="pill mut" id="hCount">0 dispositivos</span></div>
-              <p class="state" id="hDesc">Os indicadores abaixo consideram toda a rede monitorada.</p>
-              <div class="hrows">
-                <div class="hrow"><div class="tl"><span><i class="dot"></i>Online</span><b id="healthOnlineText">0%</b></div><div class="track"><i id="healthOnlineBar" style="background:var(--ok)"></i></div></div>
-                <div class="hrow"><div class="tl"><span><i class="dot bad"></i>Offline</span><b id="healthOfflineText">0%</b></div><div class="track"><i id="healthOfflineBar" style="background:var(--bad)"></i></div></div>
-                <div class="hrow"><div class="tl"><span><i class="dot warn"></i>Latência alta</span><b id="healthLatencyText">0%</b></div><div class="track"><i id="healthLatencyBar" style="background:var(--warn)"></i></div></div>
-              </div>
-              <div class="hlive">
-                <div class="lh"><div class="strip-h"><span>Última leitura dos dispositivos</span><span id="stripHint">aguardando…</span></div>
-                  <div class="strip" id="strip" aria-hidden="true"></div>
-                </div>
-              </div>
-            </div>
-            <div class="hcol">
-              <div class="hlive">
-                <div class="lh"><h4>Disponibilidade nas últimas horas</h4></div>
-                <div class="hchart" id="hchart" aria-hidden="true"></div>
-                <div class="hstats">
-                  <div><span>Online agora</span><b id="hOn">0</b></div>
-                  <div><span>Offline</span><b id="hOff">0</b></div>
-                  <div><span>Atenção</span><b id="hAtt">0</b></div>
-                </div>
-              </div>
-            </div>
-        </article>
-        <article class="card">
-          <div class="chead"><div><h3>Atualizações</h3><p class="sub" id="upBody">Nenhuma leitura de versões ainda.</p></div><button type="button" class="btn sm" data-view-link="updates">Gerenciar</button></div>
-          <b id="upT" style="font-family:var(--d);font-size:26px;letter-spacing:-.03em">—</b>
-          <div class="track" style="margin-top:8px"><i id="upBar" style="background:linear-gradient(90deg,var(--br-g),var(--accent))"></i></div>
-        </article>
-        <article class="card">
-          <div class="chead"><div><h3>Últimos eventos</h3><p class="sub">O que mudou na rede recentemente.</p></div><button type="button" class="btn sm" data-view-link="history">Ver tudo</button></div>
-          <div class="logl" id="latest" style="max-height:250px;margin-top:0"></div>
-        </article>
-      </aside>
-    </div>
+        </div>
+      </article>
+    </aside>
 
-    <div class="segs" id="segmentsGrid"></div>
+    <div class="segs" id="segmentsGrid" hidden></div>
     <div id="slot-overview"></div>
   </section>
 

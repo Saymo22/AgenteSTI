@@ -117,8 +117,7 @@ button{cursor:pointer;background:none;border:0}
 
 /* radar */
 .hero{display:block}
-#overviewSideStack{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;align-items:start}
-#overviewSideStack .health{grid-column:1/-1}
+#overviewSideStack{display:block}
 .tip{position:absolute;z-index:3;pointer-events:none;padding:10px 12px;border-radius:12px;background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line-2);box-shadow:var(--shadow);font-size:12.5px;opacity:0;transition:opacity .12s;white-space:nowrap}
 .tip.on{opacity:1}
 .tip b{font-family:var(--d);font-size:14px;display:block}
@@ -531,6 +530,27 @@ body.kiosk .tvstack{display:flex;position:fixed;right:26px;bottom:26px;z-index:8
 .hstats span{display:block;font-size:12px;color:var(--muted)}
 .hstats b{font-family:var(--d);font-size:22px;font-variant-numeric:tabular-nums}
 
+/* saúde compacta: anel + título + três indicadores em uma faixa */
+.card.health-compact{display:flex;align-items:center;gap:22px;padding:18px 24px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);animation:none}
+.card.health-compact::before{display:none}
+.health-compact .hc-ring{flex:none}
+.health-compact .ringx{width:96px;height:96px}
+.health-compact .ringx .t{gap:1px}
+.health-compact .ringx .t b{font-size:28px;letter-spacing:-.04em}
+.health-compact .ringx .t span{font-size:10.5px}
+.health-compact .ringx .t em{display:none}
+.health-compact .hc-body{display:flex;align-items:center;gap:26px;flex:1;min-width:0}
+.health-compact .hc-head{flex:0 1 230px;min-width:0}
+.health-compact .hc-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.health-compact .hc-title h3{font-size:17px;letter-spacing:-.02em}
+.health-compact .hc-sub{color:var(--muted);font-size:12px;line-height:1.35;margin-top:4px}
+.health-compact .hc-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;flex:1;min-width:0}
+.health-compact .hc-stat{min-width:0}
+.health-compact .hc-stat .tl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;margin-bottom:6px;color:var(--muted)}
+.health-compact .hc-stat .tl span{display:flex;align-items:center;gap:7px;min-width:0}
+.health-compact .hc-stat .tl b{font-family:var(--d);font-size:13px;color:var(--text);font-variant-numeric:tabular-nums;white-space:nowrap}
+.health-compact .hc-stat .track{height:7px;border-radius:999px}
+
 /* entrada orquestrada (só ao abrir) */
 body.intro .vhead{animation:kin .6s both}
 body.intro .kpi{animation:kin .8s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i)*80ms + 120ms)}
@@ -819,7 +839,7 @@ body.kiosk #view-seg .vhead,body.kiosk #view-rooms .vhead,body.kiosk #view-mappi
 body.kiosk .tv-health-slot{display:block;flex:none}
 body.kiosk .tvbar .health{display:flex;align-items:center;padding:0;border:0;background:none;box-shadow:none;animation:none;overflow:visible}
 body.kiosk .tvbar .health::before{display:none}
-body.kiosk .tvbar .health .chead,body.kiosk .tvbar .health .hmid,body.kiosk .tvbar .health .hcol:last-child{display:none}
+body.kiosk .tvbar .health .chead,body.kiosk .tvbar .health .hmid,body.kiosk .tvbar .health .hcol:last-child,body.kiosk .tvbar .health .hc-body{display:none}
 body.kiosk .tvbar .ringx{width:74px;height:74px}
 body.kiosk .tvbar .ringx .t b{font-size:20px}
 body.kiosk .tvbar .ringx .t span,body.kiosk .tvbar .ringx .t em{display:none}
@@ -878,4 +898,21 @@ body.kiosk .tvbar .tv-health-slot .health{display:flex}
   body.kiosk .tvbar .tel{font-size:12px;gap:10px}
   body.kiosk .tvbar .tel b{font-size:20px}
   body.kiosk .tvbar .ringx{width:56px;height:56px}
+}
+
+
+/* Compact health panel: stack title and indicators on narrower screens. */
+@media (max-width:1180px){
+  .health-compact .hc-body{flex-direction:column;align-items:stretch;gap:12px}
+  .health-compact .hc-head{flex:0 0 auto}
+}
+@media (max-width:650px){
+  .card.health-compact{padding:16px}
+  .health-compact .ringx{width:86px;height:86px}
+  .health-compact .ringx .t b{font-size:23px}
+}
+@media (max-width:560px){
+  .card.health-compact{flex-direction:column;align-items:flex-start;gap:14px}
+  .health-compact .hc-body{width:100%}
+  .health-compact .hc-stats{grid-template-columns:1fr;gap:10px}
 }

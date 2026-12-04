@@ -631,9 +631,9 @@ function renderLogs() {
 
       setText('healthPercent', `${onlinePct}%`);
       setText('hState', onlinePct >= 90 ? 'Rede saudável' : onlinePct >= 70 ? 'Atenção moderada' : 'Rede crítica');
-      setText('healthOnlineText', `${onlinePct}%`);
-      setText('healthOfflineText', `${offlinePct}%`);
-      setText('healthLatencyText', `${latencyPct}%`);
+      setText('healthOnlineText', `${summary.online || 0} · ${onlinePct}%`);
+      setText('healthOfflineText', `${summary.offline || 0} · ${offlinePct}%`);
+      setText('healthLatencyText', `${highLatency} · ${latencyPct}%`);
       setText('hCount', `${summary.total || state.devices.length || 0} dispositivos`);
       setText('hOn', summary.online || 0);
       setText('hOff', summary.offline || 0);
