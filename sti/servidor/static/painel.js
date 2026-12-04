@@ -13,6 +13,12 @@ const state = {
       groupBy: '',
       organizationEditor: { ip: null, dirty: false, saving: false, revision: '' },
       chart: null,
+      sparkChart: null,
+      snapshots: [],
+      historyRange: 24,
+      logType: 'all',
+      paletteIndex: 0,
+      paletteItems: [],
       currentDevice: null,
       soundEnabled: false,
       audioCtx: null,
@@ -30,21 +36,22 @@ const state = {
     };
 
     const el = {
-      navItems: () => document.querySelectorAll('#nav .nav-item'),
+      navItems: () => document.querySelectorAll('#nav .nav-i'),
       views: () => document.querySelectorAll('.view'),
       searchInput: document.getElementById('searchInput'),
-      filterPill: document.getElementById('filterPill'),
       devicesGrid: document.getElementById('devicesGrid'),
-      segmentsGrid: document.getElementById('mappingSegmentsGrid'),
+      segmentsGrid: document.getElementById('segmentsGrid'),
       mappingSegmentsGrid: document.getElementById('mappingSegmentsGrid'),
       mapGroups: document.getElementById('mapGroups'),
       historyLogList: document.getElementById('historyLogList'),
       toast: document.getElementById('toast'),
+      toasts: document.getElementById('toasts'),
       deviceModalOverlay: document.getElementById('deviceModalOverlay'),
       historyChart: document.getElementById('historyChart'),
       healthCircle: document.getElementById('healthCircle'),
       healthPercent: document.getElementById('healthPercent'),
-      healthBadge: document.getElementById('healthBadge')
+      healthBadge: document.getElementById('healthBadge'),
+      devPanel: document.getElementById('devPanel')
     };
 
     const icons = {
@@ -65,10 +72,17 @@ const state = {
 function init() {
 
    bindEvents();
+   placeDevPanel('overview');
    initNotifications();
    initAlertSoundControls();
    initSoundSettings();
    initReleaseControls();
+   initAppearance();
+   initPalette();
+   initHistoryRange();
+   initLogFilters();
+   initQuickLinks();
+   initLogout();
 
     updateClock();
 
@@ -100,9 +114,8 @@ function init() {
         10000
     );
 
-    document.getElementById(
-        'logSearch'
-    ).addEventListener('input', event => {
+    const logSearch = document.getElementById('logSearch');
+    if (logSearch) logSearch.addEventListener('input', event => {
 
         state.logFilter = event.target.value
             .trim()
@@ -112,15 +125,16 @@ function init() {
 
     });
 
-    document.getElementById(
-        'logReload'
-    ).addEventListener('click', () => {
+    const logReload = document.getElementById('logReload');
+    if (logReload) logReload.addEventListener('click', () => {
 
         loadEvents();
 
     });
 
     renderLogs();
+    renderLatest();
+    document.body.classList.remove('intro');
 
 }
 
@@ -144,11 +158,11 @@ function init() {
       installCardSpotlight();
       document.addEventListener('pointerdown', event => {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const button = event.target.closest('.tool-btn,.nav-item,.legend-pill,.copy-ip-btn');
+        const button = event.target.closest('.btn,.chip,.nav-i,.tool-btn,.copy-ip-btn');
         if (!button || button.disabled) return;
         const bounds = button.getBoundingClientRect(), size = Math.max(bounds.width, bounds.height) * 2;
         const ripple = document.createElement('span');
-        ripple.className = 'sti-ripple';
+        ripple.className = 'rip';
         ripple.setAttribute('aria-hidden', 'true');
         Object.assign(ripple.style, {width:`${size}px`,height:`${size}px`,left:`${event.clientX-bounds.left-size/2}px`,top:`${event.clientY-bounds.top-size/2}px`});
         button.appendChild(ripple);
@@ -187,7 +201,7 @@ function init() {
         }
       }
       document.getElementById('organizationGroupBy').addEventListener('change', event => {
-        state.groupBy = ORGANIZATION_FIELDS.includes(event.target.value) ? event.target.value : '';
+        state.groupBy = ORGANIZATION_FIELDS.includes(event.target.value) ? event.target.value : event.target.value === 'os' ? 'os' : '';
         renderDevices();
       });
       document.getElementById('clearOrganizationFilters').addEventListener('click', () => {
@@ -227,27 +241,63 @@ function init() {
       state.currentView = view;
       document.body.dataset.currentView = view;
       el.navItems().forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.view === view);
-        if (btn.dataset.view === view) btn.setAttribute('aria-current', 'page');
+        const active = btn.dataset.view === view;
+        btn.classList.toggle('active', active);
+        if (active) btn.setAttribute('aria-current', 'page');
         else btn.removeAttribute('aria-current');
       });
       requestAnimationFrame(() => {
-        const current = document.querySelector('#nav .nav-item.active');
+        const current = document.querySelector('#nav .nav-i.active');
         const indicator = document.getElementById('navInd');
         if (current && indicator) indicator.style.transform = `translateY(${current.offsetTop}px)`;
       });
       toggleMobileNav(false);
-      el.views().forEach(section => section.classList.remove('active'));
-      const actualView = ['116','117','118','119'].includes(view) ? 'overview' : view;
-      document.getElementById(`view-${actualView}`).classList.add('active');
+      el.views().forEach(section => section.classList.remove('on'));
+      const actualView = ['116','117','118','119'].includes(view) ? 'seg' : view;
+      const section = document.getElementById(`view-${actualView}`);
+      if (section) section.classList.add('on');
+      placeDevPanel(view);
+      updateSegHeader(view);
       updateFilterPill();
       renderAll();
       if (view === 'updates') loadReleases();
-      const viewNames = {overview:'Visão Geral','116':'Faixa IP 116','117':'Faixa IP 117','118':'Faixa IP 118','119':'Rede Servidor 119',mapping:'Mapeamento',rooms:'Mapa por sala',history:'Histórico de Log'};
+      const viewNames = {overview:'Visão Geral','116':'Faixa IP 116','117':'Faixa IP 117','118':'Faixa IP 118','119':'Rede Servidor 119',mapping:'Mapeamento',rooms:'Mapa por sala',history:'Histórico de Log',updates:'Atualizações'};
       addEventLog('info', 'Navegação do painel', `A visualização foi alterada para ${viewNames[view] || view}.`, new Date());
     }
 
+    function placeDevPanel(view) {
+      const panel = el.devPanel;
+      if (!panel) return;
+      const isSegment = ['116','117','118','119'].includes(view);
+      if (view === 'overview') {
+        const slot = document.getElementById('slot-overview');
+        if (slot && panel.parentElement !== slot) slot.appendChild(panel);
+        panel.hidden = false;
+      } else if (isSegment) {
+        const slot = document.getElementById('slot-seg');
+        if (slot && panel.parentElement !== slot) slot.appendChild(panel);
+        panel.hidden = false;
+      } else {
+        panel.hidden = true;
+      }
+    }
+
+    function updateSegHeader(view) {
+      if (!['116','117','118','119'].includes(view)) return;
+      const devices = state.devices.filter(device => String(device.ip || '').startsWith(`10.2.${view}.`));
+      const online = devices.filter(device => device.online).length;
+      const attention = devices.filter(device => device.online && Number(device.latency || 0) > 100).length;
+      const title = document.getElementById('segTitle');
+      const description = document.getElementById('segDescription');
+      const chips = document.getElementById('segChips');
+      if (title) title.textContent = view === '119' ? 'Servidores · 10.2.119.x' : `Faixa 10.2.${view}.x`;
+      if (description) description.textContent = `${devices.length} dispositivos · ${online} online · ${devices.length - online} offline`;
+      if (chips) chips.innerHTML = `<span class="pill"><span class="dot"></span>${online} online</span><span class="pill bad"><span class="dot"></span>${devices.length - online} offline</span>${attention ? `<span class="pill warn"><span class="dot"></span>${attention} atenção</span>` : ''}`;
+    }
+
     function updateFilterPill() {
+      const pill = document.getElementById('filterPill');
+      if (!pill) return;
       const labels = {
         overview: 'Todos os dispositivos',
         '116': 'Faixa 10.2.116.x',
@@ -259,7 +309,7 @@ function init() {
         history: 'Eventos e logs',
         updates: 'Versões e releases'
       };
-      el.filterPill.textContent = labels[state.currentView] || 'Todos os dispositivos';
+      pill.textContent = labels[state.currentView] || 'Todos os dispositivos';
     }
 
     async function loadDevices() {
@@ -438,6 +488,10 @@ function renderLogs() {
 
     const filtered = combined.filter(log => {
 
+        if (state.logType && state.logType !== 'all' && log.type !== state.logType) {
+            return false;
+        }
+
         if (!state.logFilter) {
             return true;
         }
@@ -471,6 +525,8 @@ function renderLogs() {
                 Nenhum evento encontrado.
             </div>
         `;
+
+        renderLatest();
 
         return;
 
@@ -533,6 +589,8 @@ function renderLogs() {
 
     }).join('');
 
+    renderLatest();
+
 }
 
 
@@ -552,17 +610,16 @@ function renderLogs() {
       animateMetric('metricOnline', summary.online || 0);
       animateMetric('metricOffline', summary.offline || 0);
       animateMetric('metricLatency', avgLatency, ' ms');
-      document.getElementById('sideOnline').textContent = summary.online || 0;
-      document.getElementById('sideOffline').textContent = summary.offline || 0;
-      document.getElementById('sideHighLatency').textContent = highLatency;
-      document.getElementById('monitorAgentsCount').textContent = agentsOnline;
-      document.getElementById('monitorAlertsCount').textContent = recentAlerts;
-      document.getElementById('monitorUpdatedAt').textContent = new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
-      document.getElementById('tvOnlineCount').textContent = summary.online || 0;
-      document.getElementById('tvOfflineCount').textContent = summary.offline || 0;
-      document.getElementById('tvLatencyCount').textContent = highLatency;
+      setText('sideOnline', summary.online || 0);
+      setText('sideOffline', summary.offline || 0);
+      setText('sideHighLatency', highLatency);
+      setText('monitorUpdatedAt', new Date().toLocaleTimeString('pt-BR', {hour: '2-digit', minute: '2-digit', second: '2-digit'}));
+      setText('overviewSubtitle', `${summary.total || 0} dispositivos · ${agentsOnline} com agente · ${recentAlerts} alertas recentes`);
+      setText('tvOnlineCount', summary.online || 0);
+      setText('tvOfflineCount', summary.offline || 0);
+      setText('tvLatencyCount', highLatency);
       const totalDevices = Math.max(summary.total || state.devices.length || 0, 1);
-      document.getElementById('tvPct').textContent = `${Math.round(((summary.online || 0) / totalDevices) * 100)}%`;
+      setText('tvPct', `${Math.round(((summary.online || 0) / totalDevices) * 100)}%`);
       updateHealth(summary, highLatency);
     }
 
@@ -572,25 +629,45 @@ function renderLogs() {
       const offlinePct = Math.round(((summary.offline || 0) / total) * 100);
       const latencyPct = Math.round((highLatency / total) * 100);
 
-      document.getElementById('healthPercent').textContent = `${onlinePct}%`;
-      document.getElementById('healthOnlineText').textContent = `${onlinePct}%`;
-      document.getElementById('healthOfflineText').textContent = `${offlinePct}%`;
-      document.getElementById('healthLatencyText').textContent = `${latencyPct}%`;
-      document.getElementById('healthOnlineBar').style.width = `${onlinePct}%`;
-      document.getElementById('healthOfflineBar').style.width = `${offlinePct}%`;
-      document.getElementById('healthLatencyBar').style.width = `${latencyPct}%`;
-      el.healthCircle.style.background = 'none';
+      setText('healthPercent', `${onlinePct}%`);
+      setText('hState', onlinePct >= 90 ? 'Rede saudável' : onlinePct >= 70 ? 'Atenção moderada' : 'Rede crítica');
+      setText('healthOnlineText', `${onlinePct}%`);
+      setText('healthOfflineText', `${offlinePct}%`);
+      setText('healthLatencyText', `${latencyPct}%`);
+      setText('hCount', `${summary.total || state.devices.length || 0} dispositivos`);
+      setText('hOn', summary.online || 0);
+      setText('hOff', summary.offline || 0);
+      setText('hAtt', highLatency);
+      const onlineBar = document.getElementById('healthOnlineBar');
+      const offlineBar = document.getElementById('healthOfflineBar');
+      const latencyBar = document.getElementById('healthLatencyBar');
+      if (onlineBar) onlineBar.style.width = `${onlinePct}%`;
+      if (offlineBar) offlineBar.style.width = `${offlinePct}%`;
+      if (latencyBar) latencyBar.style.width = `${latencyPct}%`;
       const healthArc = document.getElementById('ringFg');
-      const circumference = 326.7;
-      healthArc.style.strokeDasharray = String(circumference);
-      healthArc.style.strokeDashoffset = String(circumference * (1 - onlinePct / 100));
+      if (healthArc) {
+        const circumference = 490;
+        healthArc.style.strokeDasharray = String(circumference);
+        healthArc.style.strokeDashoffset = String(circumference * (1 - onlinePct / 100));
+      }
+      const ring = el.healthCircle;
+      if (ring) ring.classList.toggle('bad', onlinePct < 70);
+      if (ring) ring.classList.toggle('warn', onlinePct >= 70 && onlinePct < 90);
 
-      let badgeClass = 'online';
-      let badgeText = 'Estável';
-      if (offlinePct >= 30) { badgeClass = 'offline'; badgeText = 'Crítica'; }
-      else if (latencyPct >= 20 || offlinePct >= 10) { badgeClass = 'warning'; badgeText = 'Atenção'; }
-      el.healthBadge.className = `status-badge ${badgeClass}`;
-      el.healthBadge.textContent = badgeText;
+      if (el.healthBadge) {
+        let badgeClass = 'pill';
+        let badgeText = 'Estável';
+        if (offlinePct >= 30) { badgeClass = 'pill bad'; badgeText = 'Crítica'; }
+        else if (latencyPct >= 20 || offlinePct >= 10) { badgeClass = 'pill warn'; badgeText = 'Atenção'; }
+        el.healthBadge.className = badgeClass;
+        el.healthBadge.innerHTML = `<span class="dot"></span>${badgeText}`;
+      }
+      drawHealthStrip();
+    }
+
+    function setText(id, value) {
+      const node = document.getElementById(id);
+      if (node) node.textContent = value;
     }
 
     function calcAvgLatency(devices) {
@@ -602,8 +679,9 @@ function renderLogs() {
     function renderAll() {
       renderSegments();
       renderDevices();
-      renderMapping();
-      renderRoomMap();
+      if (state.currentView === 'mapping') renderMapping();
+      if (state.currentView === 'rooms') renderRoomMap();
+      if (['116','117','118','119'].includes(state.currentView)) updateSegHeader(state.currentView);
       renderLogs();
     }
 
@@ -619,28 +697,45 @@ function renderLogs() {
       }
       const ordered = [...rooms.entries()].sort((a,b) => a[0].localeCompare(b[0], 'pt-BR', {numeric:true}));
       const online = state.devices.filter(device => device.online).length;
-      summary.textContent = `${ordered.length} salas · ${state.devices.length} dispositivos · ${online} online`;
+      const salasLabel = `${ordered.length} ${ordered.length === 1 ? 'sala' : 'salas'}`;
+      const devicesLabel = `${state.devices.length} ${state.devices.length === 1 ? 'dispositivo' : 'dispositivos'}`;
+      summary.textContent = `${salasLabel} · ${devicesLabel} · ${online} online`;
       if (!ordered.length) {
         container.innerHTML = '<div class="room-map-empty"><strong>Nenhum dispositivo no inventário</strong><span>Os equipamentos aparecerão aqui quando forem mapeados.</span></div>';
         return;
       }
-      container.innerHTML = ordered.map(([room, devices]) => {
+      container.innerHTML = ordered.map(([room, devices], index) => {
         const active = devices.filter(device => device.online).length;
         const attention = devices.filter(device => device.online && Number(device.latency || 0) > 100).length;
         const offline = devices.length - active;
         const department = [...new Set(devices.map(device => device.organization?.department).filter(Boolean))];
         const cards = devices.map(device => {
-          const status = !device.online ? 'offline' : Number(device.latency || 0) > 100 ? 'warning' : 'online';
+          const status = !device.online ? 'offline' : Number(device.latency || 0) > 100 ? 'attention' : '';
+          const os = getDevicePlatform(device);
+          const name = getDeviceIdentity(device).name;
           const key = escapeHtml(deviceKey(device));
-          return `<button type="button" class="room-device ${status}" data-room-device="${key}" title="Abrir ${escapeHtml(getDeviceIdentity(device).name)}">
-            <span class="room-device-indicator"></span><span class="room-device-copy"><strong>${escapeHtml(getDeviceIdentity(device).name)}</strong><small>${escapeHtml(device.ip || 'IP não informado')}</small></span>
-            <span class="room-device-state">${status === 'offline' ? 'OFF' : status === 'warning' ? `${escapeHtml(device.latency)} ms` : 'ON'}</span>
-          </button>`;
+          return `<button type="button" class="cell ${status}" data-room-device="${key}" title="${escapeHtml(`${name} · ${device.ip || 'sem IP'}${status === 'offline' ? ' · offline' : status === 'attention' ? ` · ${device.latency} ms` : ''}`)}" aria-label="${escapeHtml(name)}">${os.icon}</button>`;
         }).join('');
-        return `<article class="room-map-card"><header><span class="room-map-icon">${uiIcon('grid')}</span><div class="room-map-heading"><h3>${escapeHtml(room)}</h3><p>${escapeHtml(department.join(' · ') || 'Setor não informado')}</p></div><span class="room-map-count">${devices.length}<small> ativos</small></span></header>
-          <div class="room-map-stats"><span><i class="room-state online"></i>${active} online</span><span><i class="room-state offline"></i>${offline} offline</span>${attention ? `<span><i class="room-state warning"></i>${attention} atenção</span>` : ''}</div>
-          <div class="room-map-devices">${cards}</div></article>`;
+        const pct = devices.length ? Math.round((active / devices.length) * 100) : 0;
+        return `<article class="room in ${offline ? 'has-off' : attention ? 'has-att' : ''}" style="--i:${index}">
+          <button type="button" class="room-h" data-room-filter="${escapeHtml(room)}" title="Filtrar dispositivos de ${escapeHtml(room)}">
+            <b>${escapeHtml(room)}</b><em>${active}/${devices.length} online</em>
+            <span>${escapeHtml(department.join(' · ') || 'Setor não informado')}</span>
+          </button>
+          <div class="chipgrid">${cards}</div>
+          <div class="rfoot"><div class="stk"><i style="flex:${active || 0};background:var(--ok)"></i><i style="flex:${attention || 0};background:var(--warn)"></i><i style="flex:${offline || 0};background:var(--bad)"></i></div><small>${pct}%</small></div>
+        </article>`;
       }).join('');
+      container.querySelectorAll('[data-room-device]').forEach(button => {
+        button.addEventListener('click', () => openModal(button.dataset.roomDevice));
+      });
+      container.querySelectorAll('[data-room-filter]').forEach(button => {
+        button.addEventListener('click', () => {
+          state.organizationFilters.room = button.dataset.roomFilter === 'Sala não informada' ? 'unassigned' : `value:${button.dataset.roomFilter}`;
+          updateOrganizationFilters();
+          switchView('overview');
+        });
+      });
     }
 
     function getFilteredDevices() {
@@ -702,6 +797,23 @@ function renderLogs() {
       return {...reported, detail: 'Sistema não identificado', source: 'unknown', label: 'Cadastre o sistema nos detalhes'};
     }
 
+    function createTvCard(device) {
+      const os = getDevicePlatform(device);
+      const status = getStatus(device);
+      const identity = getDeviceIdentity(device);
+      const stateCls = status.cls === 'warning' ? 'attention' : status.cls;
+      return `
+        <article class="tvc ${stateCls}" data-reference="${escapeHtml(deviceKey(device))}" tabindex="0" role="button" aria-label="Gerenciar ${escapeHtml(identity.name)}">
+          <div class="os ${os.cls}">${os.icon}</div>
+          <div class="tvm">
+            <b title="${escapeHtml(identity.name)}">${escapeHtml(identity.name)}</b>
+            <span class="tl2">${escapeHtml(device.ip || 'IP não informado')} · ${escapeHtml(os.name)}</span>
+          </div>
+          <div class="val">${escapeHtml(status.text)}<small>${escapeHtml(timeAgo(device.seconds_ago))}</small></div>
+        </article>
+      `;
+    }
+
     function renderDevices() {
       const devices = getFilteredDevices();
       document.getElementById('organizationResultCount').textContent = `${devices.length} de ${state.devices.length} dispositivos • indicadores gerais consideram toda a rede`;
@@ -710,17 +822,15 @@ function renderLogs() {
         return;
       }
       const groupBy = state.kiosk ? '' : state.groupBy;
+      const createCard = state.kiosk ? createTvCard : createDeviceCard;
       el.devicesGrid.innerHTML = groupDevices(devices, groupBy).map(group =>
-        `${groupBy ? `<h3 class="device-group-heading">${escapeHtml(group.label)}<span>${group.devices.length} máquinas</span></h3>` : ''}${group.devices.map(createDeviceCard).join('')}`
+        `${groupBy ? `<h3 class="device-group-heading">${escapeHtml(group.label)}<span>${group.devices.length} máquinas</span></h3>` : ''}${group.devices.map(createCard).join('')}`
       ).join('');
-      document.querySelectorAll('.device-card').forEach(card => {
+      el.devicesGrid.querySelectorAll('.dev,.tvc').forEach(card => {
         card.addEventListener('click', () => openModal(card.dataset.reference));
         card.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openModal(card.dataset.reference); }
         });
-      });
-      document.getElementById('roomMapGrid')?.querySelectorAll('[data-room-device]').forEach(button => {
-        button.addEventListener('click', () => openModal(button.dataset.roomDevice));
       });
     }
 
@@ -745,46 +855,30 @@ function renderLogs() {
       const os = getDevicePlatform(device);
       const status = getStatus(device);
       const identity = getDeviceIdentity(device);
+      const statusPill = status.cls === 'warning' ? 'pill warn' : status.cls === 'offline' ? 'pill bad' : 'pill';
+      const latencyCls = identity.latencyClass === 'good' ? 'good' : identity.latencyClass === 'warn' ? 'warn' : identity.latencyClass === 'offline' ? 'offline' : 'data-missing';
       return `
-        <article class="device-card ${status.cls}" data-ip="${escapeHtml(device.ip)}" data-reference="${escapeHtml(deviceKey(device))}" tabindex="0" role="button" aria-label="Gerenciar ${escapeHtml(identity.name)}">
-          <div class="device-head">
-            <div style="display:flex;gap:14px;min-width:0;">
-              <div class="device-os ${os.cls}" title="${escapeHtml(os.name + ' · ' + os.label)}" aria-label="${escapeHtml(os.name)}">${os.icon}</div>
-              <div class="device-title" style="min-width:0;">
-                <strong title="${escapeHtml(identity.name)}">${escapeHtml(identity.name)}</strong>
-                <span class="identity-source">${escapeHtml(identity.sourceLabel)}</span>
-              </div>
+        <article class="dev ${status.cls}" data-ip="${escapeHtml(device.ip)}" data-reference="${escapeHtml(deviceKey(device))}" tabindex="0" role="button" aria-label="Gerenciar ${escapeHtml(identity.name)}">
+          <div class="dev-top">
+            <div class="os ${os.cls}" title="${escapeHtml(os.name + ' · ' + os.label)}" aria-label="${escapeHtml(os.name)}">${os.icon}</div>
+            <div class="dev-id" style="min-width:0;">
+              <b title="${escapeHtml(identity.name)}">${escapeHtml(identity.name)}</b>
+              <span>${escapeHtml(device.ip || 'IP não informado')}${device.address_active === false ? ' · último IP' : ''}</span>
+              <span class="identity-source">${escapeHtml(identity.sourceLabel)}</span>
             </div>
-            <span class="status-badge ${status.cls}"><i></i>${status.text}</span>
+            <span class="${statusPill}"><span class="dot"></span>${status.text}</span>
           </div>
-          <div class="device-address">${icons.ip}<span>${escapeHtml(device.ip)}</span><small>${device.address_active === false ? 'Último IP' : 'IPv4'}</small></div>
+          <div class="dev-meta"><span>${escapeHtml(os.name)} · ${escapeHtml(os.label)}</span><span>${escapeHtml(timeAgo(device.seconds_ago))}</span></div>
           ${renderInternetIndicator(device)}
           <div class="device-platform-tag ${os.source}"><strong>${escapeHtml(os.name)}</strong><span>${escapeHtml(os.label)}</span></div>
           <div class="device-identity-tag">${uiIcon('shield')} ${device.device_id ? `Identidade permanente · ${escapeHtml(device.device_id.slice(0,8))}` : 'Cadastro por IP · confira se o endereço mudar'}</div>
-          <div class="device-info">
-            <div class="info-row">
-              <div class="info-head">${icons.chip}<span>Sistema / tipo</span></div>
-              <div class="info-value ${identity.osKnown ? '' : 'data-missing'}" title="${escapeHtml(identity.os)}">${escapeHtml(identity.os)}</div>
-            </div>
-            <div class="info-row">
-              <div class="info-head">${icons.user}<span>${device.agent_online ? 'Usuário conectado' : 'Último usuário informado'}</span></div>
-              <div class="info-value ${identity.userKnown ? '' : 'data-missing'}" title="${escapeHtml(identity.user)}">${escapeHtml(identity.user)}</div>
-            </div>
-            <div class="info-row">
-              <div class="info-head">${uiIcon('monitor')}<span>Agente STI</span></div>
-              <div class="info-value agent-state ${device.agent_online ? 'connected' : 'data-missing'}">${escapeHtml(identity.agent)}</div>
-            </div>
-            <div class="info-row">
-              <div class="info-head">${icons.network}<span>Latência · ping</span></div>
-              <div class="info-value latency-value ${identity.latencyClass}">${identity.latency}</div>
-            </div>
-          </div>
           <dl class="organization-summary">
             ${ORGANIZATION_FIELDS.map(field => `<div><dt>${ORGANIZATION_LABELS[field]}</dt><dd>${escapeHtml(device.organization?.[field] || 'Não informado')}</dd></div>`).join('')}
           </dl>
-          <div class="device-footer">
+          <div class="dev-foot">
             <span class="device-seen">${escapeHtml(timeAgo(device.seconds_ago))}</span>
-            <span class="device-open">${os.source === 'unknown' ? 'Identificar dispositivo' : 'Ver detalhes'} ${uiIcon('arrow')}</span>
+            <span class="lat ${latencyCls}" title="Latência: ${escapeHtml(identity.latency)}">${escapeHtml(identity.latency)}</span>
+            <span class="device-open">${os.source === 'unknown' ? 'Identificar' : 'Detalhes'} ${uiIcon('arrow')}</span>
           </div>
         </article>
       `;
@@ -836,68 +930,70 @@ function renderLogs() {
     }
 
     function renderSegments() {
-      const html = ['116','117','118','119'].map(segment => {
+      const segments = ['116','117','118','119'];
+      const html = segments.map(segment => {
         const devices = state.devices.filter(d => String(d.ip || '').startsWith(`10.2.${segment}.`));
         const online = devices.filter(d => d.online).length;
         const total = devices.length;
         const label = segment === '119' ? 'Rede Servidor 119' : `Faixa ${segment}`;
-        const icon = uiIcon(segment === '119' ? 'monitor' : 'globe');
         const pct = total ? Math.round((online/total)*100) : 0;
         return `
-          <article class="segment-card">
-            <div class="segment-top">
-              <div class="segment-name">${label}</div>
-              <div class="segment-icon">${icon}</div>
-            </div>
-            <div class="segment-values">
-              <strong>${total}</strong>
-              <span>${online} online • ${pct}% disponível</span>
-            </div>
-            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:linear-gradient(90deg,var(--cyan),var(--blue))"></div></div>
-          </article>
+          <button type="button" class="seg" data-seg="${segment}" aria-label="Abrir ${label}">
+            <div><b>${label}</b><small>${online} online · ${pct}% disponível</small></div>
+            <div class="cnt">${total}<small> disp.</small></div>
+            <div class="stk"><i style="flex:${online || 0};background:var(--ok)"></i><i style="flex:${Math.max(total - online, 0) || 0};background:var(--bad)"></i></div>
+          </button>
         `;
       }).join('');
-      if (el.segmentsGrid) el.segmentsGrid.innerHTML = html || `<div class="empty-state">Sem segmentos disponíveis.</div>`;
-      if (el.mappingSegmentsGrid) el.mappingSegmentsGrid.innerHTML = html || `<div class="empty-state">Sem segmentos disponíveis.</div>`;
+      if (el.segmentsGrid) {
+        el.segmentsGrid.innerHTML = html || `<div class="empty-state">Sem segmentos disponíveis.</div>`;
+        el.segmentsGrid.querySelectorAll('[data-seg]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.seg)));
+      }
+      if (el.mappingSegmentsGrid) el.mappingSegmentsGrid.innerHTML = html;
     }
 
     function renderMapping() {
       const segments = ['116','117','118','119'];
+      const ports = document.getElementById('mapPorts');
+      if (ports) {
+        ports.innerHTML = segments.map(segment => {
+          const devices = state.devices.filter(d => String(d.ip || '').startsWith(`10.2.${segment}.`));
+          const online = devices.filter(d => d.online).length;
+          return `<div class="port"><b>${devices.length}</b><span>${segment === '119' ? 'Servidores 119' : `Faixa ${segment}`} · ${online} online</span></div>`;
+        }).join('');
+      }
       const groupHtml = segments.map(segment => {
-        const devices = state.devices.filter(d => String(d.ip || '').startsWith(`10.2.${segment}.`));
-        const title = segment === '119' ? 'Rede Servidor 119' : `Faixa de IP ${segment}`;
-        if (!devices.length) {
-          return `
-            <article class="map-group">
-              <div class="map-group-head"><h3>${title}</h3><span>0 dispositivos</span></div>
-              <div class="empty-state">Nenhum dispositivo nesta faixa.</div>
-            </article>
-          `;
+        const prefix = `10.2.${segment}.`;
+        const byLast = new Map();
+        for (const device of state.devices) {
+          const ip = String(device.ip || '');
+          if (!ip.startsWith(prefix)) continue;
+          const last = ip.slice(prefix.length);
+          if (!/^\d+$/.test(last)) continue;
+          byLast.set(Number(last), device);
         }
-        return `
-          <article class="map-group">
-            <div class="map-group-head"><h3>${title}</h3><span>${devices.length} dispositivos</span></div>
-            <div class="map-device-list">
-              ${devices.slice(0, 8).map(d => {
-                const os = getDevicePlatform(d);
-                const status = getStatus(d);
-                return `
-                  <div class="map-device-row">
-                    <div class="device-os ${os.cls}" style="width:42px;height:42px;border-radius:14px;">${os.icon}</div>
-                    <div style="min-width:0;">
-                      <div style="font-weight:800;">${escapeHtml(getDeviceIdentity(d).name)}</div>
-                      <div class="mono">${escapeHtml(d.ip || '--')}</div>
-                    </div>
-                    <span class="status-badge ${status.cls}">${status.label}</span>
-                    <span style="color:var(--muted);font-size:0.9rem;">${escapeHtml(d.user || 'Sem usuário')}</span>
-                  </div>
-                `;
-              }).join('')}
-            </div>
-          </article>
-        `;
+        const cells = [];
+        for (let i = 0; i < 256; i++) {
+          const device = byLast.get(i);
+          if (!device) {
+            cells.push('<span class="ipc" aria-hidden="true"></span>');
+            continue;
+          }
+          const status = getStatus(device);
+          const stateClass = status.cls === 'offline' ? 'of' : status.cls === 'warning' ? 'at' : 'on';
+          const name = getDeviceIdentity(device).name;
+          cells.push(`<button type="button" class="ipc k ${stateClass}" data-reference="${escapeHtml(deviceKey(device))}" title="${escapeHtml(`${name} · ${device.ip}`)}" aria-label="${escapeHtml(`${name} ${device.ip}`)}"></button>`);
+        }
+        return `<article class="port">
+          <div class="chead"><div><h3>${segment === '119' ? 'Servidores' : 'Faixa'} ${segment}</h3><p class="sub">${byLast.size} equipamentos conhecidos</p></div></div>
+          <div class="ipgrid" role="group" aria-label="Endereços 10.2.${segment}.0 a 10.2.${segment}.255">${cells.join('')}</div>
+          <div class="ipread">Cada quadrado é um endereço da faixa. Os coloridos têm um equipamento conhecido.</div>
+        </article>`;
       }).join('');
-      el.mapGroups.innerHTML = groupHtml;
+      if (el.mapGroups) {
+        el.mapGroups.innerHTML = groupHtml;
+        el.mapGroups.querySelectorAll('.ipc.k').forEach(cell => cell.addEventListener('click', () => openModal(cell.dataset.reference)));
+      }
     }
 
     function deviceKey(device) { return String(device.device_id || device.ip || ''); }
@@ -1616,51 +1712,115 @@ function initNotifications() {
     }
 
     function renderHistoryChart(snapshots) {
-      const ctx = el.historyChart.getContext('2d');
-      if (state.chart) state.chart.destroy();
-      const labels = snapshots.map(s => new Date(s[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
-      const online = snapshots.map(s => s[1]);
-      const total = snapshots.map(s => s[2]);
-      state.chart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Online',
-              data: online,
-              borderColor: '#2be38c',
-              backgroundColor: 'rgba(43,227,140,0.16)',
-              fill: true,
-              tension: 0.36,
-              pointRadius: 0,
-              borderWidth: 2.5
-            },
-            {
-              label: 'Total',
-              data: total,
-              borderColor: 'rgba(255,255,255,0.45)',
-              borderDash: [6, 6],
-              tension: 0.36,
-              fill: false,
-              pointRadius: 0,
-              borderWidth: 1.8
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { labels: { color: getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#FFEEC3', font: { family: 'IBM Plex Sans', weight: '700' } } }
+      state.snapshots = Array.isArray(snapshots) ? snapshots : [];
+      const cutoff = Date.now() - state.historyRange * 3600 * 1000;
+      const filtered = state.historyRange >= 168
+        ? state.snapshots
+        : state.snapshots.filter(item => new Date(item[0]).getTime() >= cutoff);
+      const data = filtered.length ? filtered : state.snapshots.slice(-2);
+      setText('histSub', `Últimas ${state.historyRange >= 168 ? '168 h' : `${state.historyRange} h`} · ${data.length} leituras`);
+      setText('histCount', `${data.length} pontos`);
+      const labels = data.map(s => new Date(s[0]).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
+      const online = data.map(s => s[1]);
+      const total = data.map(s => s[2]);
+      const style = getComputedStyle(document.documentElement);
+      const textColor = style.getPropertyValue('--text').trim() || '#FFEEC3';
+      const mutedColor = style.getPropertyValue('--muted').trim() || '#D0C7A6';
+      const gridColor = style.getPropertyValue('--line').trim() || 'rgba(255,238,195,0.08)';
+      const accent = style.getPropertyValue('--accent').trim() || '#FFDF00';
+      const canvas = el.historyChart;
+      if (canvas && typeof Chart !== 'undefined') {
+        if (state.chart) state.chart.destroy();
+        state.chart = new Chart(canvas.getContext('2d'), {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Online',
+                data: online,
+                borderColor: accent,
+                backgroundColor: 'color-mix(in srgb, ' + accent + ' 18%, transparent)',
+                fill: true,
+                tension: 0.36,
+                pointRadius: 0,
+                borderWidth: 2.5
+              },
+              {
+                label: 'Total',
+                data: total,
+                borderColor: mutedColor,
+                borderDash: [6, 6],
+                tension: 0.36,
+                fill: false,
+                pointRadius: 0,
+                borderWidth: 1.8
+              }
+            ]
           },
-          scales: {
-            x: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#D0C7A6' }, grid: { color: 'rgba(255,238,195,0.08)' } },
-            y: { ticks: { color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#D0C7A6' }, grid: { color: 'rgba(255,238,195,0.08)' }, beginAtZero: true }
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { labels: { color: textColor, font: { family: 'IBM Plex Sans', weight: '700' } } } },
+            scales: {
+              x: { ticks: { color: mutedColor, maxTicksLimit: 8 }, grid: { color: gridColor } },
+              y: { ticks: { color: mutedColor }, grid: { color: gridColor }, beginAtZero: true }
+            }
           }
-        }
-      });
+        });
+      }
+      drawOverviewChart(data);
+      const onlineValues = data.map(item => Number(item[1]) || 0);
+      const totalValues = data.map(item => Number(item[2]) || 0);
+      drawSparkline('spTotal', totalValues, 'var(--muted)');
+      drawSparkline('spOn', onlineValues, 'var(--ok)');
+      drawSparkline('spOff', totalValues.map((value, index) => Math.max(0, value - (onlineValues[index] || 0))), 'var(--bad)');
+    }
+
+    function drawSparkline(id, values, color) {
+      const svg = document.getElementById(id);
+      if (!svg) return;
+      if (!values.length) { svg.innerHTML = ''; return; }
+      const width = 120, height = 50, pad = 4;
+      const max = Math.max(1, ...values);
+      const min = Math.min(...values);
+      const range = Math.max(1, max - min);
+      const points = values.map((value, index) => {
+        const x = pad + (index / Math.max(1, values.length - 1)) * (width - pad * 2);
+        const y = height - pad - ((value - min) / range) * (height - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+      svg.innerHTML = `<polyline fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${points}"></polyline>`;
+    }
+
+    function drawOverviewChart(snapshots) {
+      const box = document.getElementById('hchart');
+      if (!box) return;
+      if (!snapshots.length) {
+        box.innerHTML = '<div class="empty" style="padding:24px 0 0">Aguardando histórico…</div>';
+        return;
+      }
+      const width = 320, height = 150, pad = 8;
+      const max = Math.max(1, ...snapshots.map(item => Number(item[2]) || 0));
+      const points = snapshots.map((item, index) => {
+        const x = pad + (index / Math.max(1, snapshots.length - 1)) * (width - pad * 2);
+        const y = height - pad - ((Number(item[1]) || 0) / max) * (height - pad * 2);
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      box.innerHTML = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none" aria-hidden="true" style="width:100%;height:100%"><polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="${points}"></polyline></svg>`;
+    }
+
+    function drawHealthStrip() {
+      const strip = document.getElementById('strip');
+      if (!strip) return;
+      const devices = [...state.devices].sort((a, b) => String(a.ip || '').localeCompare(String(b.ip || ''), undefined, { numeric: true }));
+      strip.innerHTML = devices.slice(0, 64).map(device => {
+        const stateClass = !device.online ? 'offline' : Number(device.latency || 0) > 100 ? 'attention' : '';
+        return `<span class="sb ${stateClass}" title="${escapeHtml(`${getDeviceIdentity(device).name} · ${device.ip || ''}`)}"></span>`;
+      }).join('') || '<span class="sb" style="background:var(--surface-3);opacity:.4"></span>';
+      setText('stripHint', `${devices.filter(device => device.online).length}/${devices.length} online`);
     }
 
     function showToast(message) {
@@ -1820,6 +1980,7 @@ function initNotifications() {
     }
     function toggleMobileNav(open) {
       document.getElementById('adminSidebar').classList.toggle('is-open', open);
+      document.body.classList.toggle('nav-open', Boolean(open));
       document.getElementById('navBackdrop').hidden = !open;
       document.getElementById('btnMobileNav').setAttribute('aria-expanded', String(open));
     }
@@ -1838,11 +1999,11 @@ function initNotifications() {
         scheduled = true;
         requestAnimationFrame(() => {
           scheduled = false;
-          const card = lastEvent.target.closest('.device-card');
+          const card = lastEvent.target.closest('.dev');
           if (!card || !card.isConnected) return;
           const bounds = card.getBoundingClientRect();
-          card.style.setProperty('--spot-x', `${lastEvent.clientX - bounds.left}px`);
-          card.style.setProperty('--spot-y', `${lastEvent.clientY - bounds.top}px`);
+          card.style.setProperty('--mx', `${lastEvent.clientX - bounds.left}px`);
+          card.style.setProperty('--my', `${lastEvent.clientY - bounds.top}px`);
         });
       });
     }
@@ -1880,6 +2041,22 @@ function initNotifications() {
       state.scanRunning = scanning;
       button.disabled = scanning;
       remapButton.disabled = scanning || Boolean(state.remapSubmitting);
+      const scanPill = document.getElementById('scanPill');
+      const scanTxt = document.getElementById('scanTxt');
+      const scanBar = document.getElementById('scanBar');
+      if (scanPill) scanPill.classList.toggle('on', scanning);
+      if (scanTxt) {
+        const progress = Number(scan.progress) || 0;
+        const total = Number(scan.total) || 0;
+        scanTxt.textContent = scan.remapping
+          ? `Remapeando a rede… ${progress}/${total}`
+          : `Escaneando a rede… ${progress}/${total}`;
+      }
+      if (scanBar) {
+        const progress = Number(scan.progress) || 0;
+        const total = Math.max(1, Number(scan.total) || 1);
+        scanBar.style.width = scanning ? `${Math.round((progress / total) * 100)}%` : '0%';
+      }
       remapButton.innerHTML = scan.remapping ? `${uiIcon('refresh')} Remapeando…` : state.remapMarkup;
       button.classList.toggle('is-scanning', scanning);
       button.innerHTML = scanning ? `${uiIcon('scan')}<span>Escaneando…</span>` : state.scanMarkup;
@@ -1903,6 +2080,216 @@ function initNotifications() {
         else if (remap.status === 'queued') feedback.textContent = 'Preparando o remapeamento da rede…';
         else feedback.textContent = `Remapeamento em andamento. ${remap.removed} registros sem agente removidos. Verificando ${scan.progress || 0} de ${scan.total || 0} endereços.`;
       }
+    }
+
+    function renderLatest() {
+      const container = document.getElementById('latest');
+      if (!container) return;
+      const combined = [...state.serverEvents, ...state.eventLogs]
+        .filter(log => log && log.date)
+        .sort((a, b) => new Date(b.date) - new Date(a.date))
+        .slice(0, 5);
+      if (!combined.length) {
+        container.innerHTML = '<div class="empty-state">Nenhum evento recente.</div>';
+        return;
+      }
+      container.innerHTML = combined.map(log => {
+        const date = new Date(log.date);
+        const time = Number.isNaN(date.getTime()) ? '--:--' : date.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const dot = log.type === 'error' ? 'bad' : log.type === 'warning' ? 'warn' : '';
+        return `<div class="lg" role="button" tabindex="0"><span class="dot ${dot}"></span><p>${escapeHtml(log.title)}<br><small style="color:var(--faint)">${escapeHtml(log.text)}</small></p><time>${escapeHtml(time)}</time></div>`;
+      }).join('');
+    }
+
+    function initAppearance() {
+      const look = document.getElementById('lookP');
+      const button = document.getElementById('btnTheme');
+      let theme = 'dark';
+      let accent = 'amarelo';
+      try {
+        theme = localStorage.getItem('sti-theme') || 'dark';
+        accent = localStorage.getItem('sti-accent') || 'amarelo';
+      } catch (_) { /* preferência apenas em memória */ }
+      applyTheme(theme, false);
+      applyAccent(accent, false);
+      if (button && look) {
+        button.addEventListener('click', () => {
+          const open = look.hidden;
+          look.hidden = !open;
+          look.classList.toggle('open', open);
+          button.setAttribute('aria-expanded', String(open));
+        });
+      }
+      document.getElementById('lookClose')?.addEventListener('click', () => {
+        if (!look) return;
+        look.hidden = true;
+        look.classList.remove('open');
+        button?.setAttribute('aria-expanded', 'false');
+      });
+      document.querySelectorAll('[data-theme-choice]').forEach(choice => choice.addEventListener('click', () => applyTheme(choice.dataset.themeChoice)));
+      document.querySelectorAll('[data-accent-choice]').forEach(choice => choice.addEventListener('click', () => applyAccent(choice.dataset.accentChoice)));
+    }
+
+    function applyTheme(theme, persist = true) {
+      const value = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = value;
+      if (persist) { try { localStorage.setItem('sti-theme', value); } catch (_) { /* ignore */ } }
+      document.querySelectorAll('[data-theme-choice]').forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === value)));
+      if (state.snapshots && state.snapshots.length) renderHistoryChart(state.snapshots);
+    }
+
+    function applyAccent(accent, persist = true) {
+      const value = ['amarelo', 'verde', 'azul'].includes(accent) ? accent : 'amarelo';
+      document.documentElement.dataset.accent = value;
+      if (persist) { try { localStorage.setItem('sti-accent', value); } catch (_) { /* ignore */ } }
+      document.querySelectorAll('[data-accent-choice]').forEach(choice => choice.setAttribute('aria-pressed', String(choice.dataset.accentChoice === value)));
+      if (state.snapshots && state.snapshots.length) renderHistoryChart(state.snapshots);
+    }
+
+    function initPalette() {
+      const overlay = document.getElementById('palOv');
+      const input = document.getElementById('palInput');
+      const list = document.getElementById('palList');
+      const button = document.getElementById('btnPal');
+      if (!overlay || !input || !list) return;
+      const open = () => {
+        buildPaletteItems();
+        state.paletteIndex = 0;
+        input.value = '';
+        renderPalette('');
+        overlay.classList.add('open');
+        overlay.setAttribute('aria-hidden', 'false');
+        requestAnimationFrame(() => input.focus());
+      };
+      const close = () => {
+        overlay.classList.remove('open');
+        overlay.setAttribute('aria-hidden', 'true');
+      };
+      state.openPalette = open;
+      state.closePalette = close;
+      button?.addEventListener('click', open);
+      overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+      input.addEventListener('input', () => { state.paletteIndex = 0; renderPalette(input.value); });
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); close(); return; }
+        const visible = state.paletteVisible || [];
+        if (!visible.length) return;
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          state.paletteIndex = (state.paletteIndex + 1) % visible.length;
+          highlightPalette();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          state.paletteIndex = (state.paletteIndex - 1 + visible.length) % visible.length;
+          highlightPalette();
+        } else if (event.key === 'Enter') {
+          event.preventDefault();
+          const item = visible[state.paletteIndex];
+          if (item) { close(); item.run(); }
+        }
+      });
+      document.addEventListener('keydown', event => {
+        if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === 'k') {
+          event.preventDefault();
+          if (overlay.classList.contains('open')) close();
+          else open();
+        }
+      });
+    }
+
+    function buildPaletteItems() {
+      const items = [];
+      const nav = (label, view, icon) => items.push({ group: 'Navegação', label, hint: view, icon, run: () => switchView(view) });
+      nav('Visão geral', 'overview', 'grid');
+      nav('Faixa 10.2.116', '116', 'globe');
+      nav('Faixa 10.2.117', '117', 'globe');
+      nav('Faixa 10.2.118', '118', 'globe');
+      nav('Servidores 10.2.119', '119', 'monitor');
+      nav('Mapa por sala', 'rooms', 'pin');
+      nav('Mapeamento de IPs', 'mapping', 'network');
+      nav('Atualizações', 'updates', 'refresh');
+      nav('Histórico', 'history', 'history');
+      items.push({ group: 'Ações', label: 'Escanear rede', hint: 'Agora', icon: 'scan', run: scanNetwork });
+      items.push({ group: 'Ações', label: 'Remapear rede', hint: 'Remover sem agente', icon: 'refresh', run: remapNetwork });
+      items.push({ group: 'Ações', label: 'Exportar inventário CSV', hint: 'Baixar', icon: 'download', run: exportCSV });
+      items.push({ group: 'Ações', label: 'Modo TV', hint: 'Tela cheia', icon: 'monitor', run: toggleKiosk });
+      items.push({ group: 'Ações', label: 'Aparência', hint: 'Tema e cor', icon: 'sun', run: () => document.getElementById('btnTheme')?.click() });
+      items.push({ group: 'Ações', label: 'Sair do painel', hint: 'Encerrar sessão', icon: 'logout', run: () => document.getElementById('btnLogout')?.click() });
+      const departments = [...new Set(state.devices.map(device => device.organization?.department).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      departments.forEach(department => items.push({
+        group: 'Setores', label: department, hint: 'Filtrar dispositivos', icon: 'filter',
+        run: () => {
+          state.organizationFilters.department = `value:${department}`;
+          updateOrganizationFilters();
+          switchView('overview');
+        }
+      }));
+      state.devices
+        .slice()
+        .sort((a, b) => String(a.ip || '').localeCompare(String(b.ip || ''), undefined, { numeric: true }))
+        .forEach(device => items.push({
+          group: 'Dispositivos', label: getDeviceIdentity(device).name, hint: device.ip || '', icon: 'monitor',
+          run: () => openModal(deviceKey(device))
+        }));
+      state.paletteItems = items;
+    }
+
+    function renderPalette(query) {
+      const list = document.getElementById('palList');
+      if (!list) return;
+      const normalized = normalizeSearch(query);
+      const visible = state.paletteItems
+        .filter(item => !normalized || normalizeSearch(`${item.label} ${item.hint}`).includes(normalized))
+        .slice(0, 60);
+      state.paletteVisible = visible;
+      if (state.paletteIndex >= visible.length) state.paletteIndex = 0;
+      let currentGroup = '';
+      list.innerHTML = visible.map((item, index) => {
+        const group = item.group !== currentGroup ? `<li class="grp" role="presentation">${escapeHtml(item.group)}</li>` : '';
+        currentGroup = item.group;
+        return `${group}<li role="option" data-index="${index}" aria-selected="${index === state.paletteIndex}">${uiIcon(item.icon)}<b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.hint || '')}</small></li>`;
+      }).join('') || '<li class="grp" role="presentation">Nenhum resultado</li>';
+      list.querySelectorAll('[data-index]').forEach(row => row.addEventListener('click', () => {
+        const item = (state.paletteVisible || [])[Number(row.dataset.index)];
+        if (item) { state.closePalette?.(); item.run(); }
+      }));
+    }
+
+    function highlightPalette() {
+      const list = document.getElementById('palList');
+      if (!list) return;
+      list.querySelectorAll('[data-index]').forEach(row => row.setAttribute('aria-selected', String(Number(row.dataset.index) === state.paletteIndex)));
+    }
+
+    function initHistoryRange() {
+      document.querySelectorAll('#range [data-r]').forEach(button => button.addEventListener('click', () => {
+        state.historyRange = Number(button.dataset.r) || 24;
+        document.querySelectorAll('#range [data-r]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+        renderHistoryChart(state.snapshots);
+      }));
+    }
+
+    function initLogFilters() {
+      document.querySelectorAll('#logChips [data-log-type]').forEach(button => button.addEventListener('click', () => {
+        state.logType = button.dataset.logType || 'all';
+        document.querySelectorAll('#logChips [data-log-type]').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+        renderLogs();
+      }));
+    }
+
+    function initQuickLinks() {
+      document.querySelectorAll('[data-view-link]').forEach(button => button.addEventListener('click', () => switchView(button.dataset.viewLink)));
+    }
+
+    function initLogout() {
+      const button = document.getElementById('btnLogout');
+      if (!button) return;
+      button.addEventListener('click', async () => {
+        if (!confirm('Encerrar a sessão do painel?')) return;
+        try { await fetch('/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) { /* segue para o login */ }
+        window.location.assign('/login');
+      });
     }
 
     init();

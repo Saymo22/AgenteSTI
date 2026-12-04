@@ -12,6 +12,7 @@ function initReleaseControls() {
     document.getElementById('releaseTargetsLabel').hidden = document.getElementById('releaseScope').value !== 'selected';
   });
   setInterval(() => { if (state.currentView === 'updates') loadReleases(); }, 15000);
+  loadReleases();
 }
 
 async function loadReleases() {
@@ -55,6 +56,36 @@ function renderReleaseSettings() {
     ? `Versão ${releaseState.policy.version} liberada ${releaseState.policy.scope === 'selected' ? 'para o grupo de teste' : 'para todos os agentes compatíveis'}.`
     : 'Nenhuma release liberada.';
   document.getElementById('releaseList').innerHTML = releaseState.releases.map(item => `<div class="release-entry"><div><strong>v${escapeHtml(item.version)}</strong><a href="${escapeHtml(item.installer_url)}">Baixar instalador</a></div>${item.notes ? `<details><summary>Notas da versão</summary><p>${escapeHtml(item.notes)}</p></details>` : ''}</div>`).join('') || '<p class="release-help">Envie a primeira release para disponibilizar o instalador.</p>';
+  renderOverviewRelease();
+}
+
+function renderOverviewRelease() {
+  const body = document.getElementById('upBody');
+  const value = document.getElementById('upT');
+  const bar = document.getElementById('upBar');
+  if (!body || !value || !bar) return;
+  const agents = Array.isArray(releaseState.devices) ? releaseState.devices : [];
+  const target = releaseState.policy?.version || releaseState.releases[0]?.version || '';
+  if (!target) {
+    body.textContent = 'Nenhuma release publicada ainda.';
+    value.textContent = '—';
+    bar.style.width = '0%';
+    return;
+  }
+  const current = agents.filter(agent => {
+    const comparison = compareAgentVersions(agent.installed_version, target);
+    return comparison !== null && comparison >= 0;
+  }).length;
+  const total = agents.length;
+  const pct = total ? Math.round((current / total) * 100) : 0;
+  if (total) {
+    body.textContent = `${current} de ${total} agentes na versão ${target}${releaseState.policy ? '' : ' (ainda não liberada)'}`;
+    value.textContent = `${pct}%`;
+  } else {
+    body.textContent = `Versão ${target} ${releaseState.policy ? 'liberada' : 'disponível para liberar'}.`;
+    value.textContent = `v${target}`;
+  }
+  bar.style.width = `${pct}%`;
 }
 
 function compareAgentVersions(first, second) {

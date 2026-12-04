@@ -233,7 +233,9 @@ def register_routes(app, require_admin, db_connect, get_db_file, agent_authentic
                     conn.execute('''INSERT INTO audit_events (timestamp,category,status,description)
                         VALUES (?, 'inventario', 'release_publicada', ?)''',
                         (datetime.now().isoformat(), 'Release ' + manifest['version'] + ' importada e assinatura verificada.'))
-        except (ValueError, zipfile.BadZipFile, KeyError, OSError, RuntimeError) as error:
+        except zipfile.BadZipFile:
+            return jsonify(ok=False, error='Pacote de release inválido: envie o arquivo .sti gerado pelo build do agente.'), 400
+        except (ValueError, KeyError, OSError, RuntimeError) as error:
             return jsonify(ok=False, error=str(error)), 400
         cleanup_releases()
         return jsonify(ok=True, version=manifest['version']), 201

@@ -1,69 +1,67 @@
-{% from 'components/icons.html' import icon %}
-<!doctype html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>STI • Command Center</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="/static/vendor/chart.umd.min.js"></script><link rel="stylesheet" href="/static/painel.css"><link rel="stylesheet" href="/static/sti-command-center.css?v=20261204-2"></head><body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
-<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
-<symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
-<symbol id="i-network" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
-<symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4M4 4v4h4M4 13a8 8 0 0 0 14.5 4M20 20v-4h-4"/></symbol>
-<symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
-<symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
-<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10M18.4 6.6a9 9 0 1 1-12.8 0"/></symbol>
-<symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
-<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></symbol>
-<symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></symbol>
-<symbol id="i-scan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 19 5"/></symbol>
-<symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
-<symbol id="i-sound" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
-<symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></symbol>
-<symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-<symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
-<symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
-<symbol id="i-printer" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
-<symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 17h.01M11 17h.01M8 11a6 6 0 0 1 8 0M5.5 8a10 10 0 0 1 13 0"/></symbol>
-<symbol id="i-windows" viewBox="0 0 24 24"><path d="M3 5.5 10.5 4.5v7H3zM12 4.3 21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.3z"/></symbol>
-<symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M12 15h5"/></symbol>
-<symbol id="i-laptop" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 20h20"/></symbol>
-<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
-<symbol id="i-cpu" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></symbol>
-<symbol id="i-memory" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M6 17v3M10 17v3M14 17v3M18 17v3M6 11h.01M10 11h.01"/></symbol>
-<symbol id="i-disk" viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
-<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6z"/></symbol>
-<symbol id="i-message" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
-<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
-<symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
-<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 20h.01M2 9a15 15 0 0 1 20 0"/></symbol>
-<symbol id="i-wifioff" viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 5-2.7M8.5 16a5 5 0 0 1 7 0M12 20h.01M2 9a15 15 0 0 1 4-2.8M3 3l18 18M17 10a10 10 0 0 1 2 2.5M22 9a15 15 0 0 0-8.5-3.9"/></symbol>
-<symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></symbol>
-<symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
-<symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
-<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
-<symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="7.5" r="1"/><circle cx="16" cy="10" r="1"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2 2 0 0 0 0-4"/></symbol>
-<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
-</defs></svg>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STI • Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="/static/vendor/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/static/premium-effects.css">
+<link rel="stylesheet" href="/static/painel.css">
+</head>
+<body class="intro">
+
+<div class="stripe" aria-hidden="true"></div>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 
 <div class="app">
-<aside class="side" id="adminSidebar" aria-label="Navegação principal">
+<aside class="side" id="adminSidebar" data-legacy="sidebar-shell" aria-label="Navegação principal">
   <div class="brand">
     <div class="mark"><img src="/static/logo.png" alt="Logo STI"></div>
     <div class="bt"><b>STI</b><span>Tecnologia da Informação</span></div>
   </div>
-  <nav class="nav" id="nav">
-    <span class="nav-ind" id="navInd"></span>
-    <button class="nav-item active" aria-current="page" data-view="overview"><svg class="ic"><use href="#i-grid"/></svg><span class="lb">Visão geral</span></button>
-    <button class="nav-item" data-view="116"><svg class="ic"><use href="#i-globe"/></svg><span class="lb">Faixa de IP 116</span><span class="n" hidden></span></button>
-    <button class="nav-item" data-view="117"><svg class="ic"><use href="#i-globe"/></svg><span class="lb">Faixa de IP 117</span><span class="n" hidden></span></button>
-    <button class="nav-item" data-view="118"><svg class="ic"><use href="#i-globe"/></svg><span class="lb">Faixa de IP 118</span><span class="n" hidden></span></button>
-    <button class="nav-item" data-view="119"><svg class="ic"><use href="#i-server"/></svg><span class="lb">Servidores 119</span><span class="n" hidden></span></button>
-    <button class="nav-item" data-view="rooms"><svg class="ic"><use href="#i-grid"/></svg><span class="lb">Mapa por sala</span></button>
-    <button class="nav-item" data-view="mapping"><svg class="ic"><use href="#i-network"/></svg><span class="lb">Mapeamento</span></button>
-    <button class="nav-item" data-view="updates"><svg class="ic"><use href="#i-refresh"/></svg><span class="lb">Atualizações</span></button>
-    <button class="nav-item" data-view="history"><svg class="ic"><use href="#i-history"/></svg><span class="lb">Histórico</span></button>
+
+  <nav class="nav" id="nav" aria-label="Seções do painel">
+    <span class="nav-ind" id="navInd" aria-hidden="true"></span>
+    <button type="button" class="nav-i active" data-view="overview" aria-current="page">
+      <svg class="ic"><use href="/static/icons/sti.svg#grid"/></svg><span class="lb">Visão geral</span>
+    </button>
+    <span class="nav-title">REDE</span>
+    <button type="button" class="nav-i" data-view="116">
+      <svg class="ic"><use href="/static/icons/sti.svg#globe"/></svg><span class="lb">Faixa 10.2.116</span><span class="n" data-count="116" hidden></span>
+    </button>
+    <button type="button" class="nav-i" data-view="117">
+      <svg class="ic"><use href="/static/icons/sti.svg#globe"/></svg><span class="lb">Faixa 10.2.117</span><span class="n" data-count="117" hidden></span>
+    </button>
+    <button type="button" class="nav-i" data-view="118">
+      <svg class="ic"><use href="/static/icons/sti.svg#globe"/></svg><span class="lb">Faixa 10.2.118</span><span class="n" data-count="118" hidden></span>
+    </button>
+    <button type="button" class="nav-i" data-view="119">
+      <svg class="ic"><use href="/static/icons/sti.svg#monitor"/></svg><span class="lb">Servidores 119</span><span class="n" data-count="119" hidden></span>
+    </button>
+    <button type="button" class="nav-i" data-view="rooms">
+      <svg class="ic"><use href="/static/icons/sti.svg#pin"/></svg><span class="lb">Mapa por sala</span>
+    </button>
+    <button type="button" class="nav-i" data-view="mapping">
+      <svg class="ic"><use href="/static/icons/sti.svg#network"/></svg><span class="lb">Mapeamento</span>
+    </button>
+    <span class="nav-title">GESTÃO</span>
+    <button type="button" class="nav-i" data-view="updates">
+      <svg class="ic"><use href="/static/icons/sti.svg#refresh"/></svg><span class="lb">Atualizações</span>
+    </button>
+    <button type="button" class="nav-i" data-view="history">
+      <svg class="ic"><use href="/static/icons/sti.svg#history"/></svg><span class="lb">Histórico</span>
+    </button>
   </nav>
-  <div class="clock"><time id="liveTime">00:00:00</time><span id="liveDate">--</span></div>
-  <div class="quick" aria-label="Resumo rápido">
+
+  <div class="clock" aria-label="Data e hora atuais">
+    <time id="liveTime">--:--:--</time>
+    <span id="liveDate">Carregando…</span>
+  </div>
+
+  <div class="quick" aria-label="Resumo rápido da rede">
     <div><span class="dot"></span><span class="lb">Online</span><strong id="sideOnline">0</strong></div>
     <div><span class="dot bad"></span><span class="lb">Offline</span><strong id="sideOffline">0</strong></div>
     <div><span class="dot warn"></span><span class="lb">Latência alta</span><strong id="sideHighLatency">0</strong></div>
@@ -73,274 +71,502 @@
 <div class="main">
 <button type="button" id="navBackdrop" class="nav-backdrop" aria-label="Fechar navegação" hidden></button>
 <header class="top">
-  <button class="btn icon menu-btn" id="btnMobileNav" aria-label="Abrir navegação"><svg class="ic"><use href="#i-menu"/></svg></button>
+  <button type="button" class="btn icon menu-btn" id="btnMobileNav" aria-label="Abrir navegação" aria-expanded="false">
+    <svg class="ic"><use href="/static/icons/sti.svg#menu"/></svg>
+  </button>
   <div class="search">
-    <svg class="ic"><use href="#i-search"/></svg>
+    <svg class="ic"><use href="/static/icons/sti.svg#search"/></svg>
     <input id="searchInput" type="search" placeholder="Buscar máquina, IP, setor ou responsável" aria-label="Buscar no inventário" autocomplete="off">
     <span class="kbd">/</span>
   </div>
   <div class="acts">
-
-    <button class="btn" id="btnExport"><svg class="ic"><use href="#i-download"/></svg><span class="lbl">Exportar CSV</span></button>
-    <button class="btn" id="btnRemap" title="Limpar descoberta sem agente e mapear novamente"><svg class="ic"><use href="#i-refresh"/></svg><span class="lbl">Remapear</span></button>
-    <button class="btn pri" id="btnScan"><svg class="ic"><use href="#i-scan"/></svg><span class="lbl">Escanear rede</span></button>
-    <button class="btn icon" id="btnNotifications" aria-label="Notificações" aria-expanded="false"><svg class="ic"><use href="#i-bell"/></svg><span class="badge" id="notificationBadge" hidden>0</span></button>
-    <button class="btn icon" id="btnSound" aria-label="Som dos alertas" aria-expanded="false"><svg class="ic"><use href="#i-sound"/></svg></button>
-    <button class="btn icon" id="btnTv" aria-label="Modo TV" title="Modo TV (T)"><svg class="ic"><use href="#i-tv"/></svg></button>
-
-
+    <button type="button" class="btn icon" id="btnPal" aria-label="Paleta de comandos" title="Paleta de comandos (Ctrl+K)">
+      <svg class="ic"><use href="/static/icons/sti.svg#list"/></svg>
+    </button>
+    <button type="button" class="btn" id="btnExport" title="Exportar inventário em CSV">
+      <svg class="ic"><use href="/static/icons/sti.svg#download"/></svg><span class="lbl">CSV</span>
+    </button>
+    <button type="button" class="btn" id="btnRemap" title="Limpar descoberta sem agente e mapear novamente">
+      <svg class="ic"><use href="/static/icons/sti.svg#refresh"/></svg><span class="lbl">Remapear</span>
+    </button>
+    <button type="button" class="btn pri" id="btnScan" title="Escanear rede">
+      <svg class="ic"><use href="/static/icons/sti.svg#scan"/></svg><span class="lbl">Escanear</span>
+    </button>
+    <button type="button" class="btn icon" id="btnNotifications" aria-label="Notificações" aria-expanded="false">
+      <svg class="ic"><use href="/static/icons/sti.svg#bell"/></svg><span class="badge" id="notificationBadge" hidden>0</span>
+    </button>
+    <button type="button" class="btn icon" id="btnSound" aria-label="Som dos alertas" aria-expanded="false">
+      <svg class="ic"><use href="/static/icons/sti.svg#sound"/></svg>
+    </button>
+    <button type="button" class="btn icon" id="btnTv" aria-label="Modo TV" title="Modo TV">
+      <svg class="ic"><use href="/static/icons/sti.svg#monitor"/></svg>
+    </button>
+    <button type="button" class="btn icon" id="btnTheme" aria-label="Aparência" aria-expanded="false" title="Tema e cor de destaque">
+      <svg class="ic"><use href="/static/icons/sti.svg#sun"/></svg>
+    </button>
+    <button type="button" class="btn icon" id="btnLogout" aria-label="Sair" title="Sair do painel">
+      <svg class="ic"><use href="/static/icons/sti.svg#logout"/></svg>
+    </button>
   </div>
 </header>
 
 <main class="content" id="adminContent">
+  <p class="note" id="identityConflictBanner" role="status" hidden></p>
+
   <div class="tvbar">
     <div class="live"><span class="dot"></span>STI · Monitoramento</div>
-    <div class="tv-health-slot" id="tvHealthSlot"></div><div class="tel"><span><b id="tvPct">0%</b>disponível</span><span><b id="tvOnlineCount">0</b>online</span><span><b id="tvOfflineCount">0</b>offline</span><span><b id="tvLatencyCount">0</b>atenção</span></div>
+    <div class="tv-health-slot" id="tvHealthSlot"></div>
+    <div class="tel">
+      <span><b id="tvPct">0%</b>disponível</span>
+      <span><b id="tvOnlineCount">0</b>online</span>
+      <span><b id="tvOfflineCount">0</b>offline</span>
+      <span><b id="tvLatencyCount">0</b>atenção</span>
+    </div>
     <time id="tvLiveTime">--:--:--</time><span id="tvLiveDate" class="sr"></span>
-    <button class="btn" id="exitTv"><svg class="ic"><use href="#i-close"/></svg>Sair do modo TV</button>
+    <button type="button" class="btn" id="exitTv"><svg class="ic"><use href="/static/icons/sti.svg#close"/></svg>Sair do modo TV</button>
   </div>
 
-  <!-- VISÃO GERAL -->
-  <section class="view active" id="view-overview">
-    <div class="vhead"><div><h2>Sua rede agora</h2><p id="overviewSubtitle">Lendo a rede…</p></div></div>
-    <article class="monitoring-command-strip">
-      <div class="command-strip-stat"><span>Agentes conectados</span><strong id="monitorAgentsCount">0</strong></div>
-      <div class="command-strip-stat"><span>Alertas recentes</span><strong id="monitorAlertsCount">0</strong></div>
-      <div class="command-strip-stat sync"><span>Última leitura</span><strong id="monitorUpdatedAt">Aguardando</strong></div>
-    </article>
-    <div class="kpis" id="kpis">
-      <button class="kpi" data-status="all" aria-pressed="true" style="--c:var(--accent)"><div class="l"><svg class="ic"><use href="#i-grid"/></svg>Total mapeado</div><div class="v" id="metricTotal">0</div><div class="s">dispositivos no inventário</div><svg class="sp" id="spTotal"></svg></button>
-      <button class="kpi" data-status="online" aria-pressed="false" style="--c:var(--ok)"><div class="l"><svg class="ic"><use href="#i-check"/></svg>Online</div><div class="v" id="metricOnline">0</div><div class="s">respondendo normalmente</div><svg class="sp" id="spOn"></svg></button>
-      <button class="kpi" data-status="offline" aria-pressed="false" style="--c:var(--bad)"><div class="l"><svg class="ic"><use href="#i-power"/></svg>Offline</div><div class="v" id="metricOffline">0</div><div class="s">sem resposta</div><svg class="sp" id="spOff"></svg></button>
-      <button class="kpi" data-status="attention" aria-pressed="false" style="--c:var(--warn)"><div class="l"><svg class="ic"><use href="#i-pulse"/></svg>Latência média</div><div class="v" id="metricLatency">0<small>ms</small></div><div class="s" id="kLatS">acima de 100 ms: 0</div><svg class="sp" id="spLat"></svg></button>
+  <!-- ===================== VISÃO GERAL ===================== -->
+  <section class="view on" id="view-overview" aria-label="Painel de Visão Geral">
+    <div class="vhead">
+      <div><h2>Sua rede agora</h2><p id="overviewSubtitle">Lendo a rede…</p></div>
+      <div class="live-tag"><span class="dot"></span>Ao vivo · <b id="monitorUpdatedAt">Aguardando</b></div>
     </div>
 
+    <div class="kpis" id="kpis">
+      <button type="button" class="kpi" data-status="all" aria-pressed="true" style="--c:var(--accent)">
+        <div class="l"><svg class="ic"><use href="/static/icons/sti.svg#grid"/></svg>Total mapeado</div>
+        <div class="v" id="metricTotal">0</div>
+        <div class="s">dispositivos no inventário</div>
+        <svg class="sp" id="spTotal" aria-hidden="true"></svg>
+      </button>
+      <button type="button" class="kpi" data-status="online" aria-pressed="false" style="--c:var(--ok)">
+        <div class="l"><svg class="ic"><use href="/static/icons/sti.svg#check"/></svg>Online</div>
+        <div class="v" id="metricOnline">0</div>
+        <div class="s">respondendo normalmente</div>
+        <svg class="sp" id="spOn" aria-hidden="true"></svg>
+      </button>
+      <button type="button" class="kpi" data-status="offline" aria-pressed="false" style="--c:var(--bad)">
+        <div class="l"><svg class="ic"><use href="/static/icons/sti.svg#power"/></svg>Offline</div>
+        <div class="v" id="metricOffline">0</div>
+        <div class="s">sem resposta</div>
+        <svg class="sp" id="spOff" aria-hidden="true"></svg>
+      </button>
+      <button type="button" class="kpi" data-status="attention" aria-pressed="false" style="--c:var(--warn)">
+        <div class="l"><svg class="ic"><use href="/static/icons/sti.svg#pulse"/></svg>Latência média</div>
+        <div class="v" id="metricLatency">0<small>ms</small></div>
+        <div class="s" id="kLatS">acima de 100 ms: 0</div>
+        <svg class="sp" id="spLat" aria-hidden="true"></svg>
+      </button>
+    </div>
 
     <div class="hero">
-      <aside class="stack" id="overviewSideStack">
-        <article class="card" id="networkHealthPanel">
-          <div class="chead"><div><h3>Saúde da rede</h3><p class="sub">Disponibilidade e dispositivos que pedem atenção.</p></div><span class="pill" id="healthBadge">Estável</span></div>
-          <div class="ring-row">
-            <div class="ring" id="healthCircle"><svg viewBox="0 0 120 120"><circle class="tr" cx="60" cy="60" r="52"/><circle class="fg" id="ringFg" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg><div class="t"><b id="healthPercent">0%</b><span>disponível</span></div></div>
-            <div class="hbars">
-              <div class="hrow"><div class="tl"><span>Online</span><b id="healthOnlineText">0%</b></div><div class="track"><i id="healthOnlineBar" style="background:var(--ok)"></i></div></div>
-              <div class="hrow"><div class="tl"><span>Offline</span><b id="healthOfflineText">0%</b></div><div class="track"><i id="healthOfflineBar" style="background:var(--bad)"></i></div></div>
-              <div class="hrow"><div class="tl"><span>Latência alta</span><b id="healthLatencyText">0%</b></div><div class="track"><i id="healthLatencyBar" style="background:var(--warn)"></i></div></div>
+      <aside class="stack" id="overviewSideStack" data-legacy="overview-side-stack">
+        <article class="card health" id="networkHealthPanel">
+          <div class="chead">
+            <div><h3>Saúde da rede</h3><p class="sub">Disponibilidade e dispositivos que pedem atenção.</p></div>
+            <span class="pill" id="healthBadge"><span class="dot"></span>Estável</span>
+          </div>
+          <div class="hcol">
+            <div class="ringx" id="healthCircle">
+              <svg viewBox="0 0 200 200" aria-hidden="true">
+                <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#009C3B"/><stop offset=".55" stop-color="#FFDF00"/><stop offset="1" stop-color="#2F5BFF"/></linearGradient></defs>
+                <circle class="orb" cx="100" cy="100" r="88"/>
+                <circle class="tr" cx="100" cy="100" r="78"/>
+                <circle class="fg" id="ringFg" cx="100" cy="100" r="78" stroke-dasharray="490" stroke-dashoffset="490"/>
+                <g class="ringx-ticks" id="ringTicks" aria-hidden="true"></g>
+              </svg>
+              <div class="t"><b id="healthPercent">0%</b><span>disponível</span><em id="hState">Aguardando leitura</em></div>
             </div>
           </div>
+          <div class="hmid">
+              <div class="hh"><h3 id="hTitle">Disponibilidade</h3><span class="pill mut" id="hCount">0 dispositivos</span></div>
+              <p class="state" id="hDesc">Os indicadores abaixo consideram toda a rede monitorada.</p>
+              <div class="hrows">
+                <div class="hrow"><div class="tl"><span><i class="dot"></i>Online</span><b id="healthOnlineText">0%</b></div><div class="track"><i id="healthOnlineBar" style="background:var(--ok)"></i></div></div>
+                <div class="hrow"><div class="tl"><span><i class="dot bad"></i>Offline</span><b id="healthOfflineText">0%</b></div><div class="track"><i id="healthOfflineBar" style="background:var(--bad)"></i></div></div>
+                <div class="hrow"><div class="tl"><span><i class="dot warn"></i>Latência alta</span><b id="healthLatencyText">0%</b></div><div class="track"><i id="healthLatencyBar" style="background:var(--warn)"></i></div></div>
+              </div>
+              <div class="hlive">
+                <div class="lh"><div class="strip-h"><span>Última leitura dos dispositivos</span><span id="stripHint">aguardando…</span></div>
+                  <div class="strip" id="strip" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+            <div class="hcol">
+              <div class="hlive">
+                <div class="lh"><h4>Disponibilidade nas últimas horas</h4></div>
+                <div class="hchart" id="hchart" aria-hidden="true"></div>
+                <div class="hstats">
+                  <div><span>Online agora</span><b id="hOn">0</b></div>
+                  <div><span>Offline</span><b id="hOff">0</b></div>
+                  <div><span>Atenção</span><b id="hAtt">0</b></div>
+                </div>
+              </div>
+            </div>
         </article>
-        </aside>
+        <article class="card">
+          <div class="chead"><div><h3>Atualizações</h3><p class="sub" id="upBody">Nenhuma leitura de versões ainda.</p></div><button type="button" class="btn sm" data-view-link="updates">Gerenciar</button></div>
+          <b id="upT" style="font-family:var(--d);font-size:26px;letter-spacing:-.03em">—</b>
+          <div class="track" style="margin-top:8px"><i id="upBar" style="background:linear-gradient(90deg,var(--br-g),var(--accent))"></i></div>
+        </article>
+        <article class="card">
+          <div class="chead"><div><h3>Últimos eventos</h3><p class="sub">O que mudou na rede recentemente.</p></div><button type="button" class="btn sm" data-view-link="history">Ver tudo</button></div>
+          <div class="logl" id="latest" style="max-height:250px;margin-top:0"></div>
+        </article>
+      </aside>
     </div>
+
+    <div class="segs" id="segmentsGrid"></div>
     <div id="slot-overview"></div>
   </section>
 
+  <!-- ===================== MAPA POR SALA ===================== -->
   <section class="view" id="view-rooms">
-    <div class="vhead"><div><h2>Mapa por sala</h2><p>Equipamentos organizados pelo setor e pela sala cadastrados.</p></div><span id="roomMapSummary" class="sub">Carregando salas…</span></div>
-    <div class="room-map-grid" id="roomMapGrid" aria-live="polite"></div>
+    <div class="vhead">
+      <div><h2>Mapa por sala</h2><p>Equipamentos organizados pelo setor e pela sala cadastrados.</p></div>
+      <span id="roomMapSummary" class="sub">Carregando salas…</span>
+    </div>
+    <div class="rooms" id="roomMapGrid" aria-live="polite"></div>
+    <div class="rlegend">
+      <span><i class="dot"></i>Online</span>
+      <span><i class="dot warn"></i>Atenção</span>
+      <span><i class="dot bad"></i>Offline</span>
+    </div>
   </section>
 
-  <!-- SEGMENTO -->
+  <!-- ===================== FAIXAS DE IP ===================== -->
   <section class="view" id="view-seg">
-    <div class="vhead"><div><h2 id="segTitle">Faixa 116</h2><p id="segDescription"></p></div><div class="chips" id="segChips"></div></div>
+    <div class="vhead">
+      <div><h2 id="segTitle">Faixa 116</h2><p id="segDescription"></p></div>
+      <div class="chips" id="segChips"></div>
+    </div>
     <div id="segExtra"></div>
     <div id="slot-seg"></div>
   </section>
 
-  <!-- MAPEAMENTO -->
+  <!-- ===================== MAPEAMENTO ===================== -->
   <section class="view" id="view-mapping">
-    <div class="vhead"><div><h2>Mapeamento</h2><p>Cada quadrado é um endereço da faixa. Os coloridos têm um equipamento conhecido.</p></div></div>
-    <div class="map-groups" id="mapGroups"></div><div class="segments-grid" id="mappingSegmentsGrid"></div>
+    <div class="vhead">
+      <div><h2>Mapeamento</h2><p>Cada quadrado é um endereço da faixa. Os coloridos têm um equipamento conhecido.</p></div>
+      <span class="live-tag"><span class="dot"></span>Escaneamento contínuo</span>
+    </div>
+    <div class="ports" id="mapPorts"></div>
+    <div class="maps" id="mapGroups"></div>
+    <div id="mappingSegmentsGrid" hidden></div>
   </section>
 
-  <!-- ATUALIZAÇÕES -->
+  <!-- ===================== ATUALIZAÇÕES ===================== -->
   <section class="view" id="view-updates">
-    {% include 'components/releases.html' %}
-  </section>
+    <div class="vhead">
+      <div><h2>Agentes e atualizações</h2><p>Publique releases assinadas, disponibilize a atualização atual e acompanhe cada equipamento.</p></div>
+      <button type="button" class="btn" id="reloadReleases"><svg class="ic"><use href="/static/icons/sti.svg#refresh"/></svg>Atualizar</button>
+    </div>
+    <p id="releaseFeedback" class="release-feedback" role="status" aria-live="polite"></p>
+    <div class="release-layout">
+      <div class="release-settings">
+        <article class="card">
+          <h3>Publicar release</h3>
+          <p class="sub">Envie o pacote assinado gerado pelo processo de build do agente.</p>
+          <form id="uploadReleaseForm" class="release-form">
+            <label for="releaseBundle">Pacote assinado (.sti)<input id="releaseBundle" type="file" accept=".sti,.zip" required></label>
+            <button type="submit" class="btn pri" id="uploadReleaseButton"><svg class="ic"><use href="/static/icons/sti.svg#download"/></svg>Enviar release</button>
+          </form>
+          <p class="release-help">As duas versões mais recentes ficam disponíveis. Ao publicar outra, os pacotes antigos são removidos automaticamente; arquivos ainda em distribuição são preservados.</p>
+          <div class="release-list" id="releaseList"></div>
+        </article>
 
-  <!-- HISTÓRICO -->
-  <section class="view" id="view-history">
-    <div class="vhead"><div><h2>Histórico</h2><p>Disponibilidade da rede e tudo o que mudou: quedas, retornos, internet e escaneamentos.</p></div>
-      <div class="segctl" id="range" role="group" aria-label="Período"><button aria-pressed="false" data-r="6">6 h</button><button aria-pressed="true" data-r="24">24 h</button><button aria-pressed="false" data-r="168">7 dias</button></div></div>
-    <div class="hist">
-      <article class="card"><div class="chead"><div><h3>Disponibilidade</h3><p class="sub" id="histSub"></p></div></div><div class="chart-box"><canvas id="historyChart"></canvas><div class="tip" id="htip"></div></div></article>
-      <article class="card"><div class="chead"><div><h3>Eventos</h3><p class="sub">Toque em um evento para abrir o equipamento.</p></div></div>
-        <div class="chips" id="logChips"></div>
-        <label class="field">Buscar eventos<input id="logSearch" type="search" placeholder="Máquina, IP ou evento"></label><button class="btn sm" id="logReload">Atualizar histórico</button><div class="logl" id="historyLogList"></div></article>
+        <article class="card">
+          <h3>Disponibilizar atualização</h3>
+          <p class="sub">Escolha a versão e o alcance. A oferta é entregue quando o agente se comunicar.</p>
+          <form id="releasePolicyForm" class="release-form">
+            <label for="releaseVersion">Versão<select id="releaseVersion"><option value="">Selecione uma release</option></select></label>
+            <label for="releaseScope">Alcance<select id="releaseScope">
+              <option value="all">Todos os agentes compatíveis</option>
+              <option value="selected">Grupo de teste (selecionar equipamentos)</option>
+            </select></label>
+            <label for="releaseTargets" id="releaseTargetsLabel" hidden>Equipamentos<select id="releaseTargets" multiple class="release-targets"></select></label>
+            <div class="release-window">
+              <label for="releaseWindowStart">Início (opcional)<input id="releaseWindowStart" type="time"></label>
+              <label for="releaseWindowEnd">Fim (opcional)<input id="releaseWindowEnd" type="time"></label>
+            </div>
+            <button type="submit" class="btn pri" id="activateReleaseButton"><svg class="ic"><use href="/static/icons/sti.svg#check"/></svg>Disponibilizar atualização</button>
+            <button type="button" class="btn" id="pauseReleaseButton"><svg class="ic"><use href="/static/icons/sti.svg#close"/></svg>Pausar distribuição</button>
+          </form>
+          <p class="release-feedback" id="releaseActivePolicy"></p>
+          <p class="release-help" id="releaseServerClock"></p>
+        </article>
+      </div>
+
+      <article class="card release-inventory">
+        <div class="chead">
+          <div><h3>Agentes</h3><p class="sub" id="releaseVersionSummary">Carregando agentes…</p></div>
+          <span class="pill mut">Status por equipamento</span>
+        </div>
+        <label class="release-filter-label" for="releaseStatusFilter">Filtrar status<select id="releaseStatusFilter">
+          <option value="all">Todos os agentes</option>
+          <option value="current">Atualizados</option>
+          <option value="progress">Baixando ou instalando</option>
+          <option value="pending">Atualização disponível</option>
+          <option value="manual">Instalação manual necessária</option>
+          <option value="unconfirmed">Sem confirmação recente</option>
+          <option value="failed">Falha ou recuperação</option>
+        </select></label>
+        <div class="release-table-scroll">
+          <table class="release-table">
+            <thead><tr><th>Equipamento</th><th>Versão</th><th>Status</th><th>Atualização</th></tr></thead>
+            <tbody id="releaseDevices"><tr><td colspan="4">Carregando…</td></tr></tbody>
+          </table>
+        </div>
+      </article>
     </div>
   </section>
 
-  <!-- painel de dispositivos (reposicionado entre as visões) -->
-  <article class="card" id="devPanel">
-    <div class="dev-head"><div><h3>Dispositivos</h3><p class="sub">Status, sistema, responsável e latência de cada equipamento.</p></div>
+  <!-- ===================== HISTÓRICO ===================== -->
+  <section class="view" id="view-history">
+    <div class="vhead">
+      <div><h2>Histórico</h2><p>Disponibilidade da rede e tudo o que mudou: quedas, retornos, internet e escaneamentos.</p></div>
+      <div class="segctl" id="range" role="group" aria-label="Período do gráfico">
+        <button type="button" aria-pressed="false" data-r="6">6 h</button>
+        <button type="button" aria-pressed="true" data-r="24">24 h</button>
+        <button type="button" aria-pressed="false" data-r="168">7 dias</button>
+      </div>
+    </div>
+    <div class="hist">
+      <article class="card">
+        <div class="chead"><div><h3>Disponibilidade</h3><p class="sub" id="histSub">Aguardando histórico…</p></div><span class="pill mut" id="histCount">—</span></div>
+        <div class="chart-box"><canvas id="historyChart"></canvas></div>
+      </article>
+      <article class="card">
+        <div class="chead"><div><h3>Eventos</h3><p class="sub">Toque em um evento para abrir o equipamento.</p></div></div>
+        <div class="chips" id="logChips">
+          <button type="button" class="chip" data-log-type="all" aria-pressed="true">Todos</button>
+          <button type="button" class="chip" data-log-type="error" aria-pressed="false"><i class="dot bad"></i>Quedas/falhas</button>
+          <button type="button" class="chip" data-log-type="success" aria-pressed="false"><i class="dot"></i>Retornos</button>
+          <button type="button" class="chip" data-log-type="warning" aria-pressed="false"><i class="dot warn"></i>Avisos</button>
+        </div>
+        <div class="filters" style="margin:12px 0">
+          <label style="flex:1;min-width:180px">Buscar eventos<input id="logSearch" type="search" placeholder="Máquina, IP ou evento"></label>
+          <button type="button" class="btn sm" id="logReload">Atualizar histórico</button>
+        </div>
+        <div class="logl" id="historyLogList"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- painel de dispositivos: movido para a visão ativa -->
+  <article class="card" id="devPanel" aria-label="Dispositivos monitorados">
+    <div class="dev-head">
+      <div><h3>Dispositivos</h3><p class="sub">Status, sistema, responsável e latência de cada equipamento.</p></div>
       <div class="chips" id="statusChips">
-        <button class="chip" data-status="all" aria-pressed="true">Todos</button>
-        <button class="chip" data-status="online" aria-pressed="false"><i class="dot"></i>Online</button>
-        <button class="chip" data-status="offline" aria-pressed="false"><i class="dot bad"></i>Offline</button>
-        <button class="chip" data-status="attention" aria-pressed="false" title="Online com latência acima de 100 ms"><i class="dot warn"></i>Latência</button>
-      </div></div>
+        <button type="button" class="chip" data-status="all" aria-pressed="true">Todos</button>
+        <button type="button" class="chip" data-status="online" aria-pressed="false"><i class="dot"></i>Online</button>
+        <button type="button" class="chip" data-status="offline" aria-pressed="false"><i class="dot bad"></i>Offline</button>
+        <button type="button" class="chip" data-status="attention" aria-pressed="false" title="Online com latência acima de 100 ms"><i class="dot warn"></i>Latência</button>
+      </div>
+    </div>
     <div class="filters" id="filters">
       <label>Setor<select id="filterDepartment"><option value="">Todos os setores</option></select></label>
       <label>Sala<select id="filterRoom"><option value="">Todas as salas</option></select></label>
       <label>Responsável<select id="filterResponsible"><option value="">Todos</option></select></label>
-      <label>Agrupar por<select id="organizationGroupBy"><option value="">Sem agrupamento</option><option value="department">Setor</option><option value="room">Sala</option><option value="responsible">Responsável</option><option value="os">Sistema</option></select></label>
-      <button class="btn sm" id="clearOrganizationFilters">Limpar filtros</button>
+      <label>Agrupar por<select id="organizationGroupBy">
+        <option value="">Sem agrupamento</option>
+        <option value="department">Setor</option>
+        <option value="room">Sala</option>
+        <option value="responsible">Responsável</option>
+        <option value="os">Sistema</option>
+      </select></label>
+      <button type="button" class="btn sm" id="clearOrganizationFilters">Limpar filtros</button>
       <span class="count" id="organizationResultCount" aria-live="polite"></span>
     </div>
     <div class="grid" id="devicesGrid"></div>
   </article>
 </main>
 </div>
+
+<div class="scan-pill" id="scanPill" role="status" aria-live="polite">
+  <span id="scanTxt">Escaneando a rede…</span>
+  <div class="bar"><i id="scanBar"></i></div>
 </div>
 
-
-
-
-<section class="drawer" id="notificationPanel" aria-label="Central de alertas" hidden>
-  <header><div><b>Central de alertas</b><p>Monitoramento em tempo real</p></div><button class="btn sm" id="btnClearNotifications">Limpar</button></header>
+<!-- Central de alertas -->
+<aside class="drawer" id="notificationPanel" aria-label="Central de alertas" hidden>
+  <header><div><b>Central de alertas</b><p>Monitoramento em tempo real</p></div><button type="button" class="btn sm" id="btnClearNotifications">Limpar</button></header>
   <div class="body" id="notificationList"></div>
   <footer id="notificationSummary">Nenhuma notificação</footer>
-</section>
+</aside>
 
-<!-- Som -->
-
-
-
-<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
-<button class="sr" id="navBack" tabindex="-1" aria-hidden="true"></button>
-
-<div class="modal-overlay" id="deviceModalOverlay">
-    <div class="modal" id="machineDialog" role="dialog" aria-modal="true" aria-labelledby="modalName" aria-describedby="modalIdentificationNotice" tabindex="-1">
-      <div class="modal-top">
-        <div class="modal-title-wrap">
-          <div class="modal-os" id="modalOs"></div>
-          <div>
-            <h3 id="modalName">Nome da Máquina</h3>
-            <div class="modal-sub" id="modalSub">IP • Sistema</div>
-          </div>
-        </div>
-        <button class="modal-close" id="modalClose" aria-label="Fechar detalhes">{{ icon('close') }}</button>
-      </div>
-
-      <div class="device-connection-summary" aria-label="Resumo da conexão">
-        <div><span>{{ icon('network') }} Rede</span><strong id="modalNetworkValue">--</strong></div>
-        <div><span>{{ icon('monitor') }} Agente STI</span><strong id="modalAgentValue">--</strong></div>
-        <div><span>{{ icon('pulse') }} Latência</span><strong id="modalPingValue">--</strong></div>
-        <div><span>{{ icon('clock') }} Última presença</span><strong id="modalSeenValue">--</strong></div>
-      </div>
-      <p class="identification-notice" id="modalIdentificationNotice" role="status"></p>
-
-      <div class="modal-grid">
-        <div class="modal-card">
-          <h4>{{ icon('monitor') }} Identificação do dispositivo</h4>
-          <div class="modal-info-list">
-            <div class="modal-info-row"><span>Dispositivo</span><strong id="modalDeviceField">--</strong></div>
-            <div class="modal-info-row"><span>IP</span><div class="modal-ip-copy"><strong id="modalIpField">--</strong><button type="button" id="btnCopyModalIp" class="copy-ip-btn" title="Copiar endereço IP" aria-label="Copiar endereço IP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div></div>
-            <div class="modal-info-row"><span>Sistema</span><strong id="modalSystemField">--</strong></div>
-            <div class="modal-info-row"><span id="modalUserLabel">Usuário conectado</span><strong id="modalUserField">--</strong></div>
-            <div class="modal-info-row"><span>Status</span><strong id="modalStatusField">--</strong></div>
-            <div class="modal-info-row"><span>Latência</span><strong id="modalLatencyField">--</strong></div>
-          </div>
-        </div>
-        <div class="modal-card">
-          <h4>{{ icon('pulse') }} Recursos em tempo real</h4>
-          <div class="modal-stats">
-            <div class="modal-stat">
-              <div class="modal-stat-head"><span>{{ icon('cpu') }} Processador</span><strong id="modalCpuValue">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="modalCpuBar" style="width:0%;background:linear-gradient(90deg,var(--cyan),var(--blue))"></div></div>
-            </div>
-            <div class="modal-stat">
-              <div class="modal-stat-head"><span>{{ icon('memory') }} Memória RAM</span><strong id="modalRamValue">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="modalRamBar" style="width:0%;background:linear-gradient(90deg,var(--violet),#bf94ff)"></div></div>
-            </div>
-            <div class="modal-stat">
-              <div class="modal-stat-head"><span>{{ icon('disk') }} Disco</span><strong id="modalDiskValue">--</strong></div>
-              <div class="bar-track"><div class="bar-fill" id="modalDiskBar" style="width:0%;background:linear-gradient(90deg,var(--green),#7cf5bf)"></div></div>
-            </div>
-            <div class="modal-stat">
-              <div class="modal-stat-head"><span>{{ icon('clock') }} Uptime</span><strong id="modalUptimeValue">--</strong></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <section class="modal-agent-details" aria-label="Informações do agente">
-        <div class="modal-info-row"><span>ID permanente do equipamento</span><strong class="mono" id="modalDeviceIdField">--</strong></div>
-        <div class="modal-info-row"><span>UUID da instalação</span><strong class="mono" id="modalAgentIdField">--</strong></div>
-        <div class="modal-info-row"><span>Fabricante e modelo</span><strong id="modalModelField">--</strong></div>
-        <div class="modal-info-row"><span>Número de série</span><strong id="modalSerialField">--</strong></div>
-        <div class="modal-info-row"><span>Endereços MAC</span><strong class="mono" id="modalMacField">--</strong></div>
-        <div class="modal-info-row"><span>Último envio do agente</span><strong id="modalLastAgentField">--</strong></div>
-        <div class="modal-info-row"><span>Agente</span><strong id="modalAgentField">--</strong></div>
-        <div class="modal-info-row"><span>Internet da máquina</span><strong id="modalInternetValue">Não verificado</strong></div>
-        <div class="modal-info-row"><span>Último teste de internet</span><strong id="modalInternetChecked">Nenhum teste recebido</strong></div>
-        <div class="modal-info-row"><span>Verificação de acesso</span><strong id="modalInternetDetail">Aguardando agente</strong></div>
-        <div class="modal-info-row"><span>Impressoras</span><strong id="modalPrintersField">--</strong></div>
-      </section>
-
-      <section class="identity-recovery" id="identityRecovery" hidden>
-        <h4>{{ icon('shield') }} Possível reinstalação</h4>
-        <p>Há um cadastro sem comunicação recente com referência de hardware compatível, ou com a mesma série e um MAC em comum. Confira o equipamento antes de recuperar o cadastro anterior. O setor, a sala e o responsável anteriores serão preservados.</p>
-        <label for="identityRecoveryTarget">Cadastro anterior</label>
-        <select id="identityRecoveryTarget"><option value="">Selecione o cadastro anterior</option></select>
-        <button type="button" class="tool-btn" id="btnReconcileIdentity">Recuperar cadastro anterior</button>
-      </section>
-
-      <section class="device-history-section" aria-label="Histórico do equipamento">
-        <button type="button" class="tool-btn" id="btnDeviceHistory">{{ icon('history') }} Consultar histórico deste equipamento</button>
-        <div id="deviceIdentityHistory" aria-live="polite"></div>
-      </section>
-
-      <form id="organizationForm" class="organization-form">
-        <fieldset id="organizationFieldset">
-          <legend>Localização e responsável</legend>
-          <p>Cadastro administrativo da máquina. O responsável pode ser diferente do usuário conectado.</p>
-          <div class="organization-fields">
-            <label for="organizationDisplayName">Nome para identificar<input id="organizationDisplayName" name="display_name" maxlength="120" autocomplete="off" placeholder="Ex.: iPhone da recepção"></label>
-            <label for="organizationPlatform">Sistema ou tipo<select id="organizationPlatform" name="platform">
-              <option value="">Automático / não informado</option><option>Windows</option><option>Linux</option>
-              <option>Android</option><option>iOS</option><option>macOS</option><option>Impressora</option>
-              <option>Equipamento de rede</option><option>Outro</option>
-            </select></label>
-            <label for="organizationDepartment">Setor<input id="organizationDepartment" name="department" maxlength="120" autocomplete="off" placeholder="Ex.: Financeiro"></label>
-            <label for="organizationRoom">Sala<input id="organizationRoom" name="room" maxlength="120" autocomplete="off" placeholder="Ex.: Sala 204"></label>
-            <label for="organizationResponsible">Responsável<input id="organizationResponsible" name="responsible" maxlength="120" autocomplete="off" placeholder="Ex.: Maria Silva"></label>
-          </div>
-          <p class="device-classification-help">Sem agente, cadastre o sistema para identificar o ícone. Informações do agente têm prioridade; sugestões pelo nome DNS são prováveis. O IP sozinho não revela o sistema. Cadastros sem agente ficam vinculados ao IP e devem ser conferidos se ele mudar de equipamento.</p>
-          <div class="organization-save-row">
-            <button type="submit" class="tool-btn primary" id="saveOrganization">Salvar cadastro</button>
-            <span id="organizationSaveStatus" role="status" aria-live="polite"></span>
-          </div>
-        </fieldset>
-      </form>
-      <p class="remote-actions-note">Ações disponíveis conforme a conexão e as permissões do agente.</p>
-      <div class="modal-actions">
-        <button class="modal-action restart" id="btnRestart">{{ icon('refresh') }} Reiniciar</button>
-        <button class="modal-action shutdown" id="btnShutdown">{{ icon('power') }} Desligar</button>
-        <button class="modal-action chat" id="btnChat">{{ icon('message') }} Mensagem</button>
-      </div>
+<!-- Aparência -->
+<aside class="drawer" id="lookP" aria-label="Aparência do painel" hidden>
+  <header><div><b>Aparência</b><p>Tema e cor de destaque</p></div><button type="button" class="btn sm" id="lookClose">Fechar</button></header>
+  <div class="body" style="padding:18px">
+    <p class="sub" style="margin-bottom:8px">Tema</p>
+    <div class="segctl" style="margin-bottom:18px">
+      <button type="button" data-theme-choice="dark">Escuro</button>
+      <button type="button" data-theme-choice="light">Claro</button>
+    </div>
+    <p class="sub" style="margin-bottom:8px">Cor de destaque</p>
+    <div class="chips" id="swatches">
+      <button type="button" class="chip" data-accent-choice="amarelo"><i class="dot" style="background:#FFDF00;box-shadow:none"></i>Amarelo</button>
+      <button type="button" class="chip" data-accent-choice="verde"><i class="dot" style="background:#19C25B;box-shadow:none"></i>Verde</button>
+      <button type="button" class="chip" data-accent-choice="azul"><i class="dot" style="background:#5C8DFF;box-shadow:none"></i>Azul</button>
     </div>
   </div>
+</aside>
 
-  <section class="sound-settings-panel" id="soundSettingsPanel" role="dialog" aria-labelledby="soundSettingsTitle" tabindex="-1" hidden>
-    <div class="sound-settings-head">
-      <div><span class="sound-settings-eyebrow">PERSONALIZAÇÃO</span><h3 id="soundSettingsTitle">{{ icon('sound') }} Som dos alertas</h3></div>
-      <button type="button" class="copy-ip-btn" id="closeSoundSettings" aria-label="Fechar configurações de som">{{ icon('close') }}</button>
+<!-- Paleta de comandos -->
+<div class="ov pal" id="palOv" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+    <input id="palInput" type="search" placeholder="Buscar comandos, setores ou dispositivos…" autocomplete="off" aria-label="Buscar comandos">
+    <ul id="palList" role="listbox" aria-label="Comandos"></ul>
+  </div>
+</div>
+
+<!-- Som dos alertas (IDs usados pelo som.js) -->
+<section class="sound-settings-panel" id="soundSettingsPanel" role="dialog" aria-labelledby="soundSettingsTitle" tabindex="-1" hidden>
+  <div class="sound-settings-head">
+    <div><span class="sound-settings-eyebrow">PERSONALIZAÇÃO</span><h3 id="soundSettingsTitle"><svg class="ic"><use href="/static/icons/sti.svg#sound"/></svg> Som dos alertas</h3></div>
+    <button type="button" class="copy-ip-btn" id="closeSoundSettings" aria-label="Fechar configurações de som"><svg class="ic"><use href="/static/icons/sti.svg#close"/></svg></button>
+  </div>
+  <div class="sound-current-file"><svg class="ic"><use href="/static/icons/sti.svg#sound"/></svg><div><span>Áudio selecionado</span><strong id="alertSoundName">Som padrão do STI</strong></div></div>
+  <button type="button" class="tool-btn sound-file-picker" id="btnChooseAlertSound"><svg class="ic"><use href="/static/icons/sti.svg#download"/></svg> Escolher arquivo de áudio</button>
+  <input id="alertSoundFile" type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" aria-label="Escolher arquivo de áudio para alertas" hidden>
+  <p class="sound-format-hint">MP3, WAV, OGG ou M4A • até 10 MB.<br>Cada alerta reproduz até 10 segundos do arquivo.</p>
+  <label class="sound-volume-label" for="alertSoundVolume">Volume <output id="alertSoundVolumeValue" for="alertSoundVolume">70%</output></label>
+  <input id="alertSoundVolume" class="sound-volume-slider" type="range" min="0" max="100" step="1" value="70">
+  <div class="sound-settings-actions">
+    <button type="button" class="tool-btn" id="btnTestAlertSound">Testar som</button>
+    <button type="button" class="tool-btn" id="btnResetAlertSound">Usar som padrão</button>
+  </div>
+  <button type="button" class="tool-btn primary sound-enable-btn" id="btnToggleAlertSound" aria-pressed="false">Ativar alertas sonoros</button>
+  <p id="alertSoundStatus" class="sound-settings-status" role="status">O arquivo e o volume ficam salvos somente neste navegador. Ative os alertas ao abrir o painel.</p>
+</section>
+
+<div id="tvNotificationStack" class="tv-notification-stack" role="log" aria-live="polite" aria-relevant="additions" aria-label="Avisos de queda no modo TV"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div class="toast" id="toast">Ação executada.</div>
+
+<div class="modal-overlay" id="deviceModalOverlay">
+  <div class="modal" id="machineDialog" role="dialog" aria-modal="true" aria-labelledby="modalName" aria-describedby="modalIdentificationNotice" tabindex="-1">
+    <div class="modal-top">
+      <div class="modal-title-wrap">
+        <div class="modal-os" id="modalOs"></div>
+        <div>
+          <h3 id="modalName">Nome da Máquina</h3>
+          <div class="modal-sub" id="modalSub">IP • Sistema</div>
+        </div>
+      </div>
+      <button type="button" class="modal-close" id="modalClose" aria-label="Fechar detalhes"><svg class="ic"><use href="/static/icons/sti.svg#close"/></svg></button>
     </div>
-    <div class="sound-current-file">{{ icon('sound') }}<div><span>Áudio selecionado</span><strong id="alertSoundName">Som padrão do STI</strong></div></div>
-    <button type="button" class="tool-btn sound-file-picker" id="btnChooseAlertSound">{{ icon('download') }} Escolher arquivo de áudio</button>
-    <input id="alertSoundFile" type="file" accept=".mp3,.wav,.ogg,.m4a,audio/mpeg,audio/wav,audio/ogg,audio/mp4" aria-label="Escolher arquivo de áudio para alertas" hidden>
-    <p class="sound-format-hint">MP3, WAV, OGG ou M4A • até 10 MB.<br>Cada alerta reproduz até 10 segundos do arquivo.</p>
-    <label class="sound-volume-label" for="alertSoundVolume">Volume <output id="alertSoundVolumeValue" for="alertSoundVolume">70%</output></label>
-    <input id="alertSoundVolume" class="sound-volume-slider" type="range" min="0" max="100" step="1" value="70">
-    <div class="sound-settings-actions">
-      <button type="button" class="tool-btn" id="btnTestAlertSound">Testar som</button>
-      <button type="button" class="tool-btn" id="btnResetAlertSound">Usar som padrão</button>
+
+    <div class="device-connection-summary" aria-label="Resumo da conexão">
+      <div><span><svg class="ic"><use href="/static/icons/sti.svg#network"/></svg> Rede</span><strong id="modalNetworkValue">--</strong></div>
+      <div><span><svg class="ic"><use href="/static/icons/sti.svg#monitor"/></svg> Agente STI</span><strong id="modalAgentValue">--</strong></div>
+      <div><span><svg class="ic"><use href="/static/icons/sti.svg#pulse"/></svg> Latência</span><strong id="modalPingValue">--</strong></div>
+      <div><span><svg class="ic"><use href="/static/icons/sti.svg#clock"/></svg> Última presença</span><strong id="modalSeenValue">--</strong></div>
     </div>
-    <button type="button" class="tool-btn primary sound-enable-btn" id="btnToggleAlertSound" aria-pressed="false">Ativar alertas sonoros</button>
-    <p id="alertSoundStatus" class="sound-settings-status" role="status">O arquivo e o volume ficam salvos somente neste navegador. Ative os alertas ao abrir o painel.</p>
-  </section>
+    <p class="identification-notice" id="modalIdentificationNotice" role="status"></p>
 
-  <div id="tvNotificationStack" class="tv-notification-stack" role="log" aria-live="polite" aria-relevant="additions" aria-label="Avisos de queda no modo TV"></div>
-  <div class="toast" id="toast">Ação executada.</div>
+    <div class="modal-grid">
+      <div class="modal-card">
+        <h4><svg class="ic"><use href="/static/icons/sti.svg#monitor"/></svg> Identificação do dispositivo</h4>
+        <div class="modal-info-list">
+          <div class="modal-info-row"><span>Dispositivo</span><strong id="modalDeviceField">--</strong></div>
+          <div class="modal-info-row"><span>IP</span><div class="modal-ip-copy"><strong id="modalIpField">--</strong><button type="button" id="btnCopyModalIp" class="copy-ip-btn" title="Copiar endereço IP" aria-label="Copiar endereço IP"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button></div></div>
+          <div class="modal-info-row"><span>Sistema</span><strong id="modalSystemField">--</strong></div>
+          <div class="modal-info-row"><span id="modalUserLabel">Usuário conectado</span><strong id="modalUserField">--</strong></div>
+          <div class="modal-info-row"><span>Status</span><strong id="modalStatusField">--</strong></div>
+          <div class="modal-info-row"><span>Latência</span><strong id="modalLatencyField">--</strong></div>
+        </div>
+      </div>
+      <div class="modal-card">
+        <h4><svg class="ic"><use href="/static/icons/sti.svg#pulse"/></svg> Recursos em tempo real</h4>
+        <div class="modal-stats">
+          <div class="modal-stat">
+            <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#cpu"/></svg> Processador</span><strong id="modalCpuValue">--</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="modalCpuBar" style="width:0%;background:linear-gradient(90deg,var(--br-g),var(--accent))"></div></div>
+          </div>
+          <div class="modal-stat">
+            <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#memory"/></svg> Memória RAM</span><strong id="modalRamValue">--</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="modalRamBar" style="width:0%;background:linear-gradient(90deg,var(--br-b2),#7FA3FF)"></div></div>
+          </div>
+          <div class="modal-stat">
+            <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#disk"/></svg> Disco</span><strong id="modalDiskValue">--</strong></div>
+            <div class="bar-track"><div class="bar-fill" id="modalDiskBar" style="width:0%;background:linear-gradient(90deg,var(--ok),#7CF5BF)"></div></div>
+          </div>
+          <div class="modal-stat">
+            <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#clock"/></svg> Uptime</span><strong id="modalUptimeValue">--</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
 
-<div class="sti-live-meta" aria-live="polite"><span id="syncStatus" class="sr">Aguardando leitura</span><span id="filterPill" class="sr">Todos os dispositivos</span><span id="identityConflictBanner" hidden></span><span id="remapStatus" class="sr" hidden></span></div><script src="/static/som.js"></script><script src="/static/releases.js"></script><script src="/static/painel.js"></script></body></html>
+    <section class="modal-agent-details" aria-label="Informações do agente">
+      <div class="modal-info-row"><span>ID permanente do equipamento</span><strong class="mono" id="modalDeviceIdField">--</strong></div>
+      <div class="modal-info-row"><span>UUID da instalação</span><strong class="mono" id="modalAgentIdField">--</strong></div>
+      <div class="modal-info-row"><span>Fabricante e modelo</span><strong id="modalModelField">--</strong></div>
+      <div class="modal-info-row"><span>Número de série</span><strong id="modalSerialField">--</strong></div>
+      <div class="modal-info-row"><span>Endereços MAC</span><strong class="mono" id="modalMacField">--</strong></div>
+      <div class="modal-info-row"><span>Último envio do agente</span><strong id="modalLastAgentField">--</strong></div>
+      <div class="modal-info-row"><span>Agente</span><strong id="modalAgentField">--</strong></div>
+      <div class="modal-info-row"><span>Internet da máquina</span><strong id="modalInternetValue">Não verificado</strong></div>
+      <div class="modal-info-row"><span>Último teste de internet</span><strong id="modalInternetChecked">Nenhum teste recebido</strong></div>
+      <div class="modal-info-row"><span>Verificação de acesso</span><strong id="modalInternetDetail">Aguardando agente</strong></div>
+      <div class="modal-info-row"><span>Impressoras</span><strong id="modalPrintersField">--</strong></div>
+    </section>
+
+    <section class="identity-recovery" id="identityRecovery" hidden>
+      <h4><svg class="ic"><use href="/static/icons/sti.svg#shield"/></svg> Possível reinstalação</h4>
+      <p>Há um cadastro sem comunicação recente com referência de hardware compatível, ou com a mesma série e um MAC em comum. Confira o equipamento antes de recuperar o cadastro anterior. O setor, a sala e o responsável anteriores serão preservados.</p>
+      <label for="identityRecoveryTarget">Cadastro anterior</label>
+      <select id="identityRecoveryTarget"><option value="">Selecione o cadastro anterior</option></select>
+      <button type="button" class="tool-btn" id="btnReconcileIdentity">Recuperar cadastro anterior</button>
+    </section>
+
+    <section class="device-history-section" aria-label="Histórico do equipamento">
+      <button type="button" class="tool-btn" id="btnDeviceHistory"><svg class="ic"><use href="/static/icons/sti.svg#history"/></svg> Consultar histórico deste equipamento</button>
+      <div id="deviceIdentityHistory" aria-live="polite"></div>
+    </section>
+
+    <form id="organizationForm" class="organization-form">
+      <fieldset id="organizationFieldset">
+        <legend>Localização e responsável</legend>
+        <p>Cadastro administrativo da máquina. O responsável pode ser diferente do usuário conectado.</p>
+        <div class="organization-fields">
+          <label for="organizationDisplayName">Nome para identificar<input id="organizationDisplayName" name="display_name" maxlength="120" autocomplete="off" placeholder="Ex.: iPhone da recepção"></label>
+          <label for="organizationPlatform">Sistema ou tipo<select id="organizationPlatform" name="platform">
+            <option value="">Automático / não informado</option><option>Windows</option><option>Linux</option>
+            <option>Android</option><option>iOS</option><option>macOS</option><option>Impressora</option>
+            <option>Equipamento de rede</option><option>Outro</option>
+          </select></label>
+          <label for="organizationDepartment">Setor<input id="organizationDepartment" name="department" maxlength="120" autocomplete="off" placeholder="Ex.: Financeiro"></label>
+          <label for="organizationRoom">Sala<input id="organizationRoom" name="room" maxlength="120" autocomplete="off" placeholder="Ex.: Sala 204"></label>
+          <label for="organizationResponsible">Responsável<input id="organizationResponsible" name="responsible" maxlength="120" autocomplete="off" placeholder="Ex.: Maria Silva"></label>
+        </div>
+        <p class="device-classification-help">Sem agente, cadastre o sistema para identificar o ícone. Informações do agente têm prioridade; sugestões pelo nome DNS são prováveis. O IP sozinho não revela o sistema. Cadastros sem agente ficam vinculados ao IP e devem ser conferidos se ele mudar de equipamento.</p>
+        <div class="organization-save-row">
+          <button type="submit" class="tool-btn primary" id="saveOrganization">Salvar cadastro</button>
+          <span id="organizationSaveStatus" role="status" aria-live="polite"></span>
+        </div>
+      </fieldset>
+    </form>
+    <p class="remote-actions-note">Ações disponíveis conforme a conexão e as permissões do agente.</p>
+    <div class="modal-actions">
+      <button type="button" class="modal-action restart" id="btnRestart"><svg class="ic"><use href="/static/icons/sti.svg#refresh"/></svg> Reiniciar</button>
+      <button type="button" class="modal-action shutdown" id="btnShutdown"><svg class="ic"><use href="/static/icons/sti.svg#power"/></svg> Desligar</button>
+      <button type="button" class="modal-action chat" id="btnChat"><svg class="ic"><use href="/static/icons/sti.svg#message"/></svg> Mensagem</button>
+    </div>
+  </div>
+</div>
+
+<div class="sti-live-meta" aria-live="polite">
+  <span id="syncStatus" class="sr">Aguardando leitura</span>
+  <span id="filterPill" class="sr">Todos os dispositivos</span>
+  <span id="remapStatus" class="sr" hidden></span>
+</div>
+
+<script src="/static/som.js"></script>
+<script src="/static/releases.js"></script>
+<script src="/static/painel.js"></script>
+</body>
+</html>
