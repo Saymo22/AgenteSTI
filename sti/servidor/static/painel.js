@@ -561,6 +561,8 @@ function renderLogs() {
       document.getElementById('tvOnlineCount').textContent = summary.online || 0;
       document.getElementById('tvOfflineCount').textContent = summary.offline || 0;
       document.getElementById('tvLatencyCount').textContent = highLatency;
+      const totalDevices = Math.max(summary.total || state.devices.length || 0, 1);
+      document.getElementById('tvPct').textContent = `${Math.round(((summary.online || 0) / totalDevices) * 100)}%`;
       const monitoringStatus = document.getElementById('monitoringStatusText');
       monitoringStatus.textContent = (summary.offline || 0) > 0 ? 'Atenção necessária na rede' : 'Monitoramento ativo e estável';
       monitoringStatus.closest('.monitoring-command-strip').classList.toggle('has-alert', (summary.offline || 0) > 0);
@@ -581,7 +583,11 @@ function renderLogs() {
       document.getElementById('healthOnlineBar').style.width = `${onlinePct}%`;
       document.getElementById('healthOfflineBar').style.width = `${offlinePct}%`;
       document.getElementById('healthLatencyBar').style.width = `${latencyPct}%`;
-      el.healthCircle.style.background = `conic-gradient(var(--green) 0deg, var(--green) ${onlinePct * 3.6}deg, rgba(255,255,255,0.06) ${onlinePct * 3.6}deg 360deg)`;
+      el.healthCircle.style.background = 'none';
+      const healthArc = document.getElementById('ringFg');
+      const circumference = 326.7;
+      healthArc.style.strokeDasharray = String(circumference);
+      healthArc.style.strokeDashoffset = String(circumference * (1 - onlinePct / 100));
 
       let badgeClass = 'online';
       let badgeText = 'Estável';

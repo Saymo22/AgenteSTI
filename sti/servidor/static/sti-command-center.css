@@ -399,7 +399,7 @@ body.kiosk .tvstack{display:flex;position:fixed;right:26px;bottom:26px;z-index:8
 
 /* STI palette, real data cards and dedicated room map */
  :root{--bg-soft:#0A2118;--panel:#0D2B1E;--panel-2:#123B29;--panel-solid:#0D2B1E;--stroke:rgba(255,238,195,.13);--stroke-strong:rgba(255,238,195,.25);--cyan:#FCD800;--cyan-soft:rgba(252,216,0,.18);--blue:#FCD800;--violet:#FFEEC3;--green:#55D99A;--green-soft:rgba(85,217,154,.18);--red:#FF6679;--red-soft:rgba(255,102,121,.18);--amber:#FCD800;--amber-soft:rgba(252,216,0,.18)}
-.app{grid-template-columns:272px minmax(0,1fr)}
+.app{grid-template-columns:minmax(0,1fr)}
 .side{background:linear-gradient(180deg,#0A2118 0%,rgba(7,24,17,.92) 100%);border-color:rgba(252,216,0,.18)}
 .mark{overflow:hidden;background:#005335;border:1px solid rgba(252,216,0,.35);box-shadow:0 10px 30px -10px rgba(0,83,53,.9)}
 .mark img{width:100%;height:100%;object-fit:contain;padding:3px}
@@ -445,3 +445,65 @@ body.kiosk #slot-overview{display:flex;flex:1;min-height:0}
 @media(max-width:900px){.monitoring-command-strip{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:10px}.monitoring-command-strip>div:nth-child(2){border-right:0}.monitoring-command-strip>div:nth-child(3){padding-left:4px}}
 @media(max-width:560px){.monitoring-command-strip{grid-template-columns:1fr 1fr;padding:10px}.monitoring-command-strip>div{padding:3px 8px}.monitoring-command-strip>div:first-child{grid-column:1/-1;border-right:0;border-bottom:1px solid var(--line);padding:0 4px 8px}.monitoring-command-strip>div:nth-child(3){border-right:0}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+/* Correções de layout do painel novo (sobrepõem regras legadas de painel.css). */
+.app{grid-template-columns:minmax(0,1fr)!important;width:100%;min-width:0}
+.main{width:100%;min-width:0;max-width:none}
+.content{width:100%;max-width:none;min-width:0;min-height:0;align-self:stretch}
+#devPanel{width:100%;min-width:0}
+#devicesGrid{width:100%;min-width:0;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+#healthCircle{background:none!important}
+#healthCircle svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
+#ringFg{fill:none;stroke:var(--ok);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset .5s ease}
+
+@media(min-width:901px){
+  .app{grid-template-columns:minmax(0,1fr)!important}
+  .main{padding-left:92px}
+  .content{padding-right:clamp(22px,3vw,52px);padding-left:clamp(22px,3vw,52px)}
+}
+
+body.kiosk .main{height:100vh;min-height:0;overflow:hidden}
+body.kiosk .content{height:100%;min-height:0;padding:16px 22px 20px;overflow:hidden;display:flex;flex-direction:column;gap:14px}
+body.kiosk #view-overview{display:none!important}
+body.kiosk .monitoring-command-strip{display:none!important}
+body.kiosk .tvbar{display:grid;grid-template-columns:minmax(190px,auto) minmax(300px,360px) minmax(0,1fr) auto auto;align-items:center;gap:clamp(12px,1.5vw,26px);width:100%;min-width:0}
+body.kiosk .tvbar .live{font-size:clamp(18px,1.5vw,26px);white-space:nowrap}
+body.kiosk .tv-health-slot{display:block;min-width:0}
+body.kiosk #networkHealthPanel{display:grid!important;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding:10px 14px;border-radius:16px}
+body.kiosk #networkHealthPanel .chead{margin:0;align-items:center}
+body.kiosk #networkHealthPanel .chead h3{font-size:14px}
+body.kiosk #networkHealthPanel .chead .sub{display:none}
+body.kiosk #networkHealthPanel .pill{padding:4px 8px;font-size:10px}
+body.kiosk #networkHealthPanel .ring-row{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:14px}
+body.kiosk #networkHealthPanel .ring{width:70px;height:70px;min-width:70px;margin:0;border-radius:50%;background:none!important}
+body.kiosk #networkHealthPanel .ring .t b{font-size:16px}
+body.kiosk #networkHealthPanel .ring .t span{font-size:9px}
+body.kiosk #networkHealthPanel .hbars{display:grid;gap:5px}
+body.kiosk #networkHealthPanel .hrow{gap:3px}
+body.kiosk #networkHealthPanel .hrow .tl{font-size:10px}
+body.kiosk #networkHealthPanel .track{height:5px}
+body.kiosk .tvbar .tel{display:flex;justify-content:flex-end;gap:clamp(10px,1.6vw,28px);min-width:0;margin:0;font-size:clamp(12px,1vw,17px);white-space:nowrap}
+body.kiosk .tvbar .tel b{font-size:clamp(20px,2vw,34px);margin-right:5px}
+body.kiosk .tvbar time{font-size:clamp(22px,2.3vw,36px);white-space:nowrap}
+body.kiosk #exitTv{white-space:nowrap}
+body.kiosk #devPanel{display:flex;flex:1;min-height:0;overflow:hidden;margin:0;padding:0;background:transparent;border:0;box-shadow:none}
+body.kiosk #devicesGrid{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;align-content:start;align-items:stretch;grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr));grid-auto-rows:minmax(158px,auto);gap:10px;padding:2px 5px 12px 2px}
+body.kiosk .device-card{min-width:0;min-height:158px;height:auto;padding:11px 12px;gap:7px;display:flex;flex-direction:column;justify-content:flex-start}
+body.kiosk .device-head{min-height:32px;gap:6px}
+body.kiosk .device-head>div{gap:8px!important}
+body.kiosk .device-os{width:30px;height:30px;min-width:30px}
+body.kiosk .device-title strong{font-size:13px;line-height:1.2}
+body.kiosk .device-head .status-badge{font-size:9px;padding:4px 6px}
+body.kiosk .device-address{min-height:31px;padding:6px 8px;font-size:12px}
+body.kiosk .device-internet{display:none!important}
+body.kiosk .device-platform-tag,body.kiosk .device-identity-tag,body.kiosk .organization-summary,body.kiosk .device-footer{display:none!important}
+body.kiosk .device-info{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 64px;gap:5px;padding:0;border:0;background:none}
+body.kiosk .device-info .info-row{min-width:0;padding:6px 7px;gap:3px;border:1px solid var(--line);border-radius:9px;background:rgba(3,18,12,.38)}
+body.kiosk .device-info .info-row:nth-child(1),body.kiosk .device-info .info-row:nth-child(2),body.kiosk .device-info .info-row:nth-child(4){grid-column:auto;grid-row:auto}
+body.kiosk .device-info .info-row:nth-child(3){display:none!important}
+body.kiosk .device-info .info-head{font-size:9px;line-height:1.15;gap:4px}
+body.kiosk .device-info .info-head svg{width:11px;height:11px}
+body.kiosk .device-info .info-value{margin-top:3px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.kiosk .device-info .latency-value{font-size:12px}
+@media(max-width:1100px){body.kiosk .tvbar{grid-template-columns:auto minmax(250px,320px) minmax(0,1fr) auto}.tvbar #exitTv{display:none}}
+@media(max-width:760px){body.kiosk .content{padding:10px;gap:10px}body.kiosk .tvbar{grid-template-columns:1fr auto;gap:8px}body.kiosk .tvbar .tv-health-slot{grid-column:1/-1;grid-row:2}.tvbar .tel{grid-column:1/-1;grid-row:3;justify-content:flex-start!important;overflow:auto}.tvbar time{grid-column:1;grid-row:1}.tvbar #exitTv{display:inline-flex;grid-column:2;grid-row:1}body.kiosk #devicesGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));grid-auto-rows:minmax(150px,auto)}}
