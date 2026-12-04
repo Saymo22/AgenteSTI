@@ -563,10 +563,6 @@ function renderLogs() {
       document.getElementById('tvLatencyCount').textContent = highLatency;
       const totalDevices = Math.max(summary.total || state.devices.length || 0, 1);
       document.getElementById('tvPct').textContent = `${Math.round(((summary.online || 0) / totalDevices) * 100)}%`;
-      const monitoringStatus = document.getElementById('monitoringStatusText');
-      monitoringStatus.textContent = (summary.offline || 0) > 0 ? 'Atenção necessária na rede' : 'Monitoramento ativo e estável';
-      monitoringStatus.closest('.monitoring-command-strip').classList.toggle('has-alert', (summary.offline || 0) > 0);
-
       updateHealth(summary, highLatency);
     }
 
