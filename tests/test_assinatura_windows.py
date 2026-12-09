@@ -1,6 +1,7 @@
 """Comandos de assinatura sem usar certificados ou rede reais."""
 import subprocess
 import tempfile
+import sys
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -8,6 +9,7 @@ from unittest.mock import patch
 from scripts.assinatura_windows import signing_options, sign_and_verify
 
 
+@unittest.skipUnless(sys.platform == 'win32', 'Assinatura Authenticode (Windows/signtool)')
 class AuthenticodeTests(unittest.TestCase):
     def test_unsigned_mode_is_explicit_and_invalid_options_fail_early(self):
         self.assertIsNone(signing_options(None, None))

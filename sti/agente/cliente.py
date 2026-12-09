@@ -2,7 +2,7 @@
 """
 ============================================
 STI COMMAND CENTER
-AGENTE WINDOWS V3.3 - CLIENTE
+AGENTE WINDOWS V3.5.6 - CLIENTE
 ============================================
 
 Executável independente, sem arquivo BAT.

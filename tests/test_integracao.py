@@ -357,6 +357,26 @@ class IntegrationTests(unittest.TestCase):
         self.assertEqual(self.client.get(f"/api/commands/{job_id}").json["job"]["status"], "completed")
         self.assertEqual(self.command().status_code, 202)
 
+    def test_get_command_read_only_returns_full_job_without_side_effects(self):
+        self.heartbeat()
+        response = self.command()
+        self.assertEqual(response.status_code, 202)
+        job_id = response.json["command_id"]
+
+        got = self.client.get(f"/api/commands/{job_id}").json
+        self.assertEqual(got["ok"], True)
+        job = got["job"]
+        self.assertEqual(job["id"], job_id)
+        for field in ("ip", "command", "requested_by", "requested_at", "delivered_at",
+                      "updated_at", "result", "status"):
+            self.assertIn(field, job)
+
+        # Uma leitura não expira nem modifica o comando (sem lock de escrita desnecessário).
+        before = dict(server.get_command(job_id))
+        self.client.get(f"/api/commands/{job_id}")
+        after = server.get_command(job_id)
+        self.assertEqual(before, after)
+
     def test_lost_delivery_is_redelivered_until_accepted(self):
         self.heartbeat()
         job_id = self.command().json["command_id"]

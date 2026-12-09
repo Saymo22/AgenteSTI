@@ -6,7 +6,7 @@ Documento de referência para manutenção, reprodução do build, implantação
 | --- | --- |
 | Data do levantamento | 26/11/2026 |
 | Versão do código local | 3.5.6 |
-| Última versão publicada durante este trabalho | 3.5.3, na branch `main`, commit `9471723244d7c73dcbc34571f00787a58a161acd` |
+| Última versão publicada durante este trabalho | 3.5.6, na branch `main`, commit `9471723244d7c73dcbc34571f00787a58a161acd` |
 | Estado das alterações 3.5.4/3.5.6 | Implementadas e com builds locais; ainda não publicadas no momento deste levantamento |
 | Ambiente de desenvolvimento | Windows, PowerShell, Python 3.12 x64 e PyCharm |
 | Servidor relatado pelo responsável | Debian GNU/Linux 12 x86_64 |

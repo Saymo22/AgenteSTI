@@ -1,5 +1,6 @@
 """Testa conectividade sem consultar a rede nem iniciar processos reais."""
 import subprocess
+import sys
 import unittest
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
@@ -21,6 +22,7 @@ class ConnectivityTests(unittest.TestCase):
                 saved = contract.validate_report({**report, 'checked_ago_seconds': 2})
                 self.assertEqual(contract.public_status(saved, True)['status'], expected)
 
+    @unittest.skipUnless(sys.platform == 'win32', 'Ping específico do Windows (CREATE_NO_WINDOW)')
     def test_windows_ping_does_not_accept_destination_unreachable(self):
         with patch.object(agent.platform, 'system', return_value='Windows'), patch.object(agent.subprocess, 'run') as run:
             run.return_value = SimpleNamespace(returncode=0, stdout=b'Response: Destination host unreachable.')

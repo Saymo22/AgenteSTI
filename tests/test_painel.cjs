@@ -55,6 +55,22 @@ test('Escape sai do modo TV sem tela cheia e busca oculta não recebe foco', () 
   assert.equal(run('prevented'),true);
 });
 
+test('createDeviceCard escapa nome malicioso e campos da organização no HTML', () => {
+  const { run } = loadPanel();
+  run(`state.devices=[{ip:'10.2.116.33',online:true,
+    name:'<img src=x onerror=alert(1)>',
+    organization:{department:'<b>TI</b>',room:'Sala <i>1</i>',responsible:'<a>x</a>'}}];`);
+  const card = run('createDeviceCard(state.devices[0])');
+  assert.ok(!card.includes('<img src=x onerror=alert(1)>'), 'nome com <img não escapado');
+  assert.ok(!card.includes('<b>TI</b>'), 'setor cru não escapado');
+  assert.ok(!card.includes('<i>1</i>'), 'sala crua não escapada');
+  assert.ok(!card.includes('<a>x</a>'), 'responsável cru não escapado');
+  assert.ok(card.includes('&lt;img'), 'nome com <img escapado');
+  assert.ok(card.includes('&lt;b&gt;TI&lt;/b&gt;'), 'setor escapado');
+  assert.ok(card.includes('&lt;i&gt;1&lt;/i&gt;'), 'sala escapada');
+  assert.ok(card.includes('&lt;a&gt;x&lt;/a&gt;'), 'responsável escapado');
+});
+
 function loadPanel() {
   const nodes = new Map();
   const context = vm.createContext({

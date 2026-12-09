@@ -55,6 +55,57 @@ NETWORK = ipaddress.ip_network(
     strict=False
 )
 
+HOSTS = [str(ip) for ip in NETWORK.hosts()]
+
+# Proxies confiáveis à frente do servidor (apenas para rate-limit do login).
+# Vazio = comportamento atual (usa request.remote_addr diretamente).
+# NUNCA usar X-Forwarded-For para identificar agente (api_agent usa remote_addr).
+TRUSTED_PROXIES_RAW = setting("STI_TRUSTED_PROXIES", "")
+TRUSTED_PROXIES = []
+for _entry in (TRUSTED_PROXIES_RAW or "").split(","):
+    _entry = _entry.strip()
+    if not _entry:
+        continue
+    try:
+        TRUSTED_PROXIES.append(ipaddress.ip_network(_entry, strict=False))
+    except ValueError:
+        try:
+            TRUSTED_PROXIES.append(ipaddress.ip_address(_entry))
+        except ValueError:
+            logger.warning('Proxy confiável ignorado: %s', _entry)
+
+
+def is_trusted_proxy(address):
+    if not TRUSTED_PROXIES:
+        return False
+    try:
+        _ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return any(_ip in net for net in TRUSTED_PROXIES)
+
+
+def login_peer(request):
+    """IP real do cliente para rate-limit do login, respeitando proxies confiáveis."""
+    remote = request.remote_addr or "unknown"
+    if not TRUSTED_PROXIES or not is_trusted_proxy(remote):
+        return remote
+    forwarded = request.headers.get("X-Forwarded-For", "")
+    hops = [h.strip() for h in forwarded.split(",") if h.strip()]
+    real = remote
+    for hop in reversed(hops):
+        try:
+            hop_ip = ipaddress.ip_address(hop)
+        except ValueError:
+            break
+        if is_trusted_proxy(hop_ip):
+            real = hop
+        else:
+            real = hop
+            break
+    return real
+
+
 SCAN_INTERVAL = max(
     10,
     int(setting("SCAN_INTERVAL", "30"))
@@ -678,7 +729,7 @@ def agent_authenticated():
 def login():
 
     if request.method == "POST":
-        peer = request.remote_addr or "unknown"
+        peer = login_peer(request)
         now = time.monotonic()
         with login_lock:
             for address in list(login_attempts):
@@ -720,91 +771,7 @@ def login():
 
         return "Senha inválida", 401
 
-    return """
-    <!DOCTYPE html>
-    <html lang="pt-BR">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport"
-              content="width=device-width, initial-scale=1.0">
-
-        <title>STI | Login</title>
-
-        <style>
-
-            * {
-                box-sizing: border-box;
-            }
-
-            body {
-                margin: 0;
-                min-height: 100vh;
-                display: grid;
-                place-items: center;
-                background: #07111f;
-                color: white;
-                font-family: Arial, sans-serif;
-            }
-
-            form {
-                width: 350px;
-                max-width: 92vw;
-                padding: 34px;
-                display: grid;
-                gap: 18px;
-                background: #10223a;
-                border: 1px solid #29415c;
-                border-radius: 22px;
-            }
-
-            h2 {
-                margin: 0 0 10px;
-            }
-
-            input {
-                padding: 15px;
-                background: #07111f;
-                border: 1px solid #29415c;
-                border-radius: 12px;
-                color: white;
-                outline: none;
-            }
-
-            button {
-                padding: 15px;
-                border: none;
-                border-radius: 12px;
-                background: #3be4ff;
-                color: #07111f;
-                font-weight: bold;
-                cursor: pointer;
-            }
-
-        </style>
-    </head>
-
-    <body>
-
-        <form method="POST">
-
-            <h2>STI Command Center</h2>
-
-            <input
-                type="password"
-                name="password"
-                placeholder="Senha administrativa"
-                required
-            >
-
-            <button type="submit">
-                Entrar
-            </button>
-
-        </form>
-
-    </body>
-    </html>
-    """
+    return render_template("login.html")
 
 
 @app.route("/logout", methods=["POST"])
@@ -883,6 +850,13 @@ def ping_host(ip):
             re.IGNORECASE
         )
 
+        if not match:
+            match = re.search(
+                r"(\d+[.,]?\d*)\s*ms",
+                result.stdout,
+                re.IGNORECASE
+            )
+
         latency = (
             float(
                 match.group(1).replace(",", ".")
@@ -954,10 +928,7 @@ def scan_network_locked(remap=False):
             with lock:
                 scan_status['last_remap'].update(removed=removed, status='scanning')
 
-        hosts = [
-            str(ip)
-            for ip in NETWORK.hosts()
-        ]
+        hosts = list(HOSTS)
 
         with lock:
 
@@ -1134,7 +1105,7 @@ def start_network_scan(remap=False):
     if not scan_lock.acquire(blocking=False):
         return False
     with lock:
-        scan_status.update(scanning=True, remapping=remap, progress=0, total=len(list(NETWORK.hosts())), error=None)
+        scan_status.update(scanning=True, remapping=remap, progress=0, total=len(HOSTS), error=None)
         if remap:
             scan_status['last_remap'] = {'id': str(uuid.uuid4()), 'status': 'queued', 'removed': 0, 'started_at': agora()}
     try:
@@ -1396,7 +1367,6 @@ def deliver_command(ip, device_id=None):
 def get_command(job_id):
 
     with db_connect() as conn:
-        conn.execute("BEGIN IMMEDIATE")
         expire_commands(conn)
         row = conn.execute("""
             SELECT
@@ -2034,7 +2004,7 @@ def main():
     create_app()
 
     logger.info(
-        "STI Command Center V3 iniciado."
+        "STI Command Center V3.5.6 iniciado."
     )
 
     logger.info(

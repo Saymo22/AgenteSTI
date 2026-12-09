@@ -3,6 +3,7 @@ import io
 import base64
 import json
 import os
+import sys
 import uuid
 import unittest
 import zipfile
@@ -271,6 +272,7 @@ class ReleaseTests(unittest.TestCase):
         with zipfile.ZipFile(bundle) as archive:
             self.assertEqual(sorted(archive.namelist()), ['installer.msi', 'manifest.json'])
 
+    @unittest.skipUnless(sys.platform == 'win32', 'Handoff do MSI (msiexec.exe, Windows)')
     def test_msi_handoff_uses_windows_installer_without_exposing_token(self):
         self.root.mkdir(parents=True)
         _, envelope = self.bundle(version='3.5.3', msi=True)
