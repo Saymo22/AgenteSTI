@@ -1120,6 +1120,16 @@ def main():
     if TRUSTED_PROXIES:
         trusted_proxy = ",".join(str(p) for p in TRUSTED_PROXIES)
 
+    # Waitress rejeita trusted_proxy_headers quando trusted_proxy não foi
+    # configurado. Sem proxy confiável, omita todo o grupo de opções.
+    waitress_proxy_options = {}
+    if trusted_proxy:
+        waitress_proxy_options = {
+            "trusted_proxy": trusted_proxy,
+            "trusted_proxy_headers": {"x-forwarded-for", "x-forwarded-proto"},
+            "clear_untrusted_proxy_headers": True,
+        }
+
     from waitress import serve
 
     # O listener secundário precisa iniciar antes do principal, pois serve()
@@ -1137,9 +1147,7 @@ def main():
                     host="127.0.0.1",
                     port=secondary_port,
                     threads=4,
-                    trusted_proxy=trusted_proxy,
-                    trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
-                    clear_untrusted_proxy_headers=True,
+                    **waitress_proxy_options,
                 )
             except Exception:
                 logger.exception("Falha ao iniciar a porta secundária do nginx.")
@@ -1160,9 +1168,7 @@ def main():
         host=HOST,
         port=PORT,
         threads=8,
-        trusted_proxy=trusted_proxy,
-        trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
-        clear_untrusted_proxy_headers=True,
+        **waitress_proxy_options,
     )
 
 
