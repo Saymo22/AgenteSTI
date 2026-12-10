@@ -1,16 +1,12 @@
 
 import os
-import time
 import json
-import hmac
-import uuid
 import socket
 import sqlite3
 import secrets
 import logging
 import threading
 import subprocess
-import platform
 import ipaddress
 import re
 import math
@@ -18,13 +14,35 @@ from collections import defaultdict, deque
 from contextlib import contextmanager
 from sti.comum.configuracao import BASE_DIR, setting
 from sti.servidor import organizacao, inventario, releases
+from sti.servidor.autenticacao import (
+    agent_authenticated,
+    require_admin,
+    require_role,
+    register_routes as auth_register_routes,
+)
+from sti.servidor.comandos import (
+    COMMAND_ALLOWED,
+    COMMAND_TRANSITIONS,
+    create_command,
+    deliver_command,
+    expire_commands,
+    get_command,
+    register_routes as comandos_register_routes,
+)
+from sti.servidor.scanner import (
+    ping_host,
+    scan_network,
+    discovery_remap_preview,
+    clear_discovery_devices,
+    start_network_scan,
+    scanner_loop,
+    register_routes as scanner_register_routes,
+)
 from sti.servidor.identificacao import HostnameResolver
 from sti.comum import conectividade
 
 from pathlib import Path
 from datetime import datetime, timedelta
-from functools import wraps
-from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from flask import (
     Flask,
@@ -34,6 +52,8 @@ from flask import (
     redirect,
     session
 )
+
+from werkzeug.security import generate_password_hash, check_password_hash
 
 
 # ==========================================
@@ -154,6 +174,7 @@ if NETWORK.version != 4 or NETWORK.num_addresses > 4096:
 COMMAND_TTL = max(60, int(setting("COMMAND_TTL", "300")))
 COMMAND_RUNNING_TTL = max(COMMAND_TTL, int(setting("COMMAND_RUNNING_TTL", "3600")))
 login_attempts = defaultdict(deque)
+login_attempts_por_usuario = defaultdict(deque)
 login_lock = threading.Lock()
 
 app = Flask(__name__)
@@ -209,6 +230,13 @@ def security_headers(response):
     )
     if not request.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-store"
+
+    # HSTS apenas quando HTTPS está ativo (STI_HTTPS=true).
+    if setting("STI_HTTPS", "false").lower() == "true":
+        response.headers["Strict-Transport-Security"] = (
+            "max-age=31536000; includeSubDomains"
+        )
+
     return response
 
 
@@ -218,6 +246,13 @@ def security_headers(response):
 
 def agora():
     return datetime.now().isoformat()
+
+
+def parse_saved_time(value):
+    try:
+        return datetime.fromisoformat(value) if value else None
+    except (ValueError, TypeError):
+        return None
 
 
 def valid_ip(ip):
@@ -427,11 +462,28 @@ def init_db():
         for column in ("last_agent_seen", "agent_version", "capabilities", "name_source"):
             if column not in columns:
                 conn.execute(f"ALTER TABLE device_state ADD COLUMN {column} TEXT")
+        audit_columns = {row[1] for row in conn.execute("PRAGMA table_info(audit_events)")}
+        if "user" not in audit_columns:
+            conn.execute("ALTER TABLE audit_events ADD COLUMN user TEXT")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_timestamp ON audit_events(timestamp)")
         conn.execute("CREATE INDEX IF NOT EXISTS idx_audit_ip ON audit_events(ip)")
         organizacao.init_schema(conn)
         inventario.init_schema(conn)
         releases.init_schema(conn)
+
+        # Usuários nomeados e papéis (migração aditiva; não altera tabelas existentes).
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS panel_users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'viewer',
+                active INTEGER NOT NULL DEFAULT 1,
+                created_at TEXT NOT NULL,
+                last_login TEXT
+            )
+        """)
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_panel_users_username ON panel_users(username)")
 
     logger.info(
         "Banco de dados inicializado."
@@ -451,7 +503,8 @@ def audit(
     description,
     ip=None,
     name=None,
-    device_id=_INFER_DEVICE
+    device_id=_INFER_DEVICE,
+    user=None,
 ):
 
     try:
@@ -459,6 +512,11 @@ def audit(
         with lock:
             if device_id is _INFER_DEVICE:
                 device_id = devices.get(ip, {}).get("device_id")
+
+        if user is None:
+            from sti.servidor.autenticacao import _current_username
+
+            user = _current_username()
 
         with db_connect() as conn:
 
@@ -469,16 +527,16 @@ def audit(
                     ip,
                     name,
                     status,
-                    description, device_id
+                    description, device_id, user
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 agora(),
                 category,
                 ip,
                 name,
                 status,
-                description, device_id
+                description, device_id, user
             ))
 
     except Exception:
@@ -660,132 +718,6 @@ def save_snapshot():
 
 
 # ==========================================
-# AUTENTICAÇÃO
-# ==========================================
-
-def require_admin(func):
-
-    @wraps(func)
-    def wrapper(*args, **kwargs):
-
-        if session.get("admin") is not True:
-
-            return jsonify({
-                "ok": False,
-                "error": "Autenticação necessária"
-            }), 401
-
-        if request.method not in ("GET", "HEAD"):
-
-            origin = request.headers.get(
-                "Origin"
-            )
-
-            if origin and (
-                origin.rstrip("/")
-                != request.host_url.rstrip("/")
-            ):
-
-                return jsonify({
-                    "ok": False,
-                    "error": "Origem não autorizada"
-                }), 403
-
-            if request.headers.get(
-                "Sec-Fetch-Site"
-            ) == "cross-site":
-
-                return jsonify({
-                    "ok": False,
-                    "error": "Requisição bloqueada"
-                }), 403
-
-        return func(*args, **kwargs)
-
-    return wrapper
-
-
-def agent_authenticated():
-
-    token = request.headers.get(
-        "X-Agent-Token",
-        ""
-    )
-
-    return (
-        bool(AGENT_TOKEN)
-        and hmac.compare_digest(
-            token.encode("utf-8"),
-            AGENT_TOKEN.encode("utf-8")
-        )
-    )
-
-
-# ==========================================
-# LOGIN ADMINISTRATIVO
-# ==========================================
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-
-    if request.method == "POST":
-        peer = login_peer(request)
-        now = time.monotonic()
-        with login_lock:
-            for address in list(login_attempts):
-                while login_attempts[address] and login_attempts[address][0] <= now - 300:
-                    login_attempts[address].popleft()
-                if not login_attempts[address]:
-                    del login_attempts[address]
-            if len(login_attempts[peer]) >= 5:
-                return "Muitas tentativas. Aguarde 5 minutos.", 429, {"Retry-After": "300"}
-            login_attempts[peer].append(now)
-
-        password = request.form.get(
-            "password",
-            ""
-        )
-
-        if ADMIN_PASSWORD and hmac.compare_digest(
-            password.encode("utf-8"),
-            ADMIN_PASSWORD.encode("utf-8")
-        ):
-
-            with login_lock:
-                login_attempts.pop(peer, None)
-            session.clear()
-
-            session["admin"] = True
-
-            session.permanent = True
-
-            audit(
-                "seguranca",
-                "login",
-                "Login administrativo realizado"
-            )
-
-            return redirect("/")
-
-        audit("seguranca", "login_falhou", "Senha administrativa inválida", ip=peer)
-
-        return "Senha inválida", 401
-
-    return render_template("login.html")
-
-
-@app.route("/logout", methods=["POST"])
-@require_admin
-def logout():
-
-    session.clear()
-
-    return jsonify({
-        "ok": True
-    })
-
-
-# ==========================================
 # PAINEL PRINCIPAL
 # ==========================================
 
@@ -804,337 +736,11 @@ def index():
 
 
 # ==========================================
-# PING
-# ==========================================
-
-def parse_saved_time(value):
-    try:
-        return datetime.fromisoformat(value) if value else None
-    except (ValueError, TypeError):
-        return None
-
-
-def ping_host(ip):
-
-    windows = (
-        platform.system().lower()
-        == "windows"
-    )
-
-    command = [
-        "ping",
-        "-n" if windows else "-c",
-        "1",
-        "-w" if windows else "-W",
-        "800" if windows else "1",
-        ip
-    ]
-
-    try:
-
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            errors="replace",
-            timeout=3
-        )
-
-        if result.returncode != 0 or not re.search(r"ttl[=\s]", result.stdout, re.IGNORECASE):
-
-            return False, 0
-
-        match = re.search(
-            r"(?:tempo|time)\s*[=<]\s*([\d.,]+)\s*ms",
-            result.stdout,
-            re.IGNORECASE
-        )
-
-        if not match:
-            match = re.search(
-                r"(\d+[.,]?\d*)\s*ms",
-                result.stdout,
-                re.IGNORECASE
-            )
-
-        latency = (
-            float(
-                match.group(1).replace(",", ".")
-            )
-            if match
-            else None
-        )
-
-        return True, latency
-
-    except Exception:
-
-        return False, 0
-
-
-# ==========================================
-# SCANNER DE REDE
-# ==========================================
-
-def scan_network():
-
-    if not scan_lock.acquire(
-        blocking=False
-    ):
-
-        return False
-
-    return scan_network_locked()
-
-
-def discovery_remap_preview():
-    with lock, db_connect() as conn:
-        targets = {ip: device for ip, device in devices.items() if is_discovery_only(device)}
-        represented_ids = {device.get('device_id') for device in devices.values()}
-        archived = sum(row[0] not in represented_ids for row in conn.execute('SELECT device_id FROM machine_inventory'))
-        online = sum(get_device_online(device) for device in targets.values())
-        return {
-            'removed': len(targets),
-            'online_removed': online,
-            'offline_removed': len(targets) - online,
-            'kept': len(devices) - len(targets) + archived,
-            'network': str(NETWORK),
-        }
-
-
-def clear_discovery_devices():
-    with lock:
-        targets = [ip for ip, device in devices.items() if is_discovery_only(device)]
-        with db_connect() as conn:
-            conn.execute('BEGIN IMMEDIATE')
-            for ip in targets:
-                conn.execute("DELETE FROM device_state WHERE ip=? AND COALESCE(device_id,'')=''", (ip,))
-                inventario.expire_identity_commands(conn, ip)
-            conn.execute('''INSERT INTO audit_events (timestamp, category, status, description)
-                VALUES (?, 'scanner', 'remapeado', ?)''',
-                (agora(), f'Remapeamento da rede {NETWORK}: {len(targets)} registros sem agente removidos. Nova varredura iniciada.'))
-        for ip in targets:
-            devices.pop(ip, None)
-        hostname_resolver.forget(targets)
-        scan_status['discovery_generation'] += 1
-        return len(targets)
-
-
-def scan_network_locked(remap=False):
-    try:
-
-        if remap:
-            removed = clear_discovery_devices()
-            with lock:
-                scan_status['last_remap'].update(removed=removed, status='scanning')
-
-        hosts = list(HOSTS)
-
-        with lock:
-
-            scan_status.update(
-                scanning=True,
-                progress=0,
-                total=len(hosts),
-                error=None
-            )
-
-        found = {}
-
-        with ThreadPoolExecutor(
-            max_workers=MAX_WORKERS
-        ) as executor:
-
-            futures = {
-                executor.submit(
-                    ping_host,
-                    ip
-                ): ip
-                for ip in hosts
-            }
-
-            for index, future in enumerate(
-                as_completed(futures),
-                1
-            ):
-
-                ip = futures[future]
-
-                online, latency = future.result()
-
-                if online:
-                    found[ip] = latency
-
-                with lock:
-                    scan_status["progress"] = index
-
-        now = datetime.now()
-
-        changes = []
-        to_save = []
-
-        with lock:
-
-            for ip, device in devices.items():
-
-                if ip in found:
-
-                    was_online = device.get("online", False)
-
-                    if not was_online:
-                        changes.append((
-                            ip,
-                            device["name"],
-                            "online", device.get('device_id')
-                        ))
-
-                    device["online"] = True
-                    device["latency"] = found[ip]
-                    device["last_ping_seen"] = now
-                    device["last_seen"] = max(now, device["last_seen"])
-
-                    to_save.append((
-                        ip,
-                        dict(device)
-                    ))
-
-                else:
-
-                    elapsed = (
-                        now - device["last_seen"]
-                    ).total_seconds()
-
-                    if (
-                        elapsed > OFFLINE_THRESHOLD
-                        and device.get("online", True)
-                    ):
-
-                        device["online"] = False
-
-                        changes.append((
-                            ip,
-                            device["name"],
-                            "offline", device.get('device_id')
-                        ))
-
-            for ip, latency in found.items():
-
-                if ip not in devices:
-
-                    name = (
-                        ip
-                    )
-
-                    device = {
-                        "ip": ip,
-                        "name": name,
-                        "name_source": "network",
-                        "user": "Não informado",
-                        "os": "Desconhecido",
-                        "hw": {},
-                        "latency": latency,
-                        "last_ping_seen": now,
-                        "online": True,
-                        "last_seen": now,
-                        "agent_seen": False
-                    }
-
-                    devices[ip] = device
-
-                    to_save.append((
-                        ip,
-                        dict(device)
-                    ))
-
-            scan_status.update(
-                scanning=False,
-                progress=len(hosts),
-                last_scan=now.isoformat()
-            )
-
-        for ip, device in to_save:
-            save_device(ip, device)
-
-        for ip in found:
-            schedule_hostname(ip)
-
-        for ip, name, status, device_id in changes:
-            register_change(
-                ip,
-                name,
-                status, device_id
-            )
-
-        save_snapshot()
-
-        if remap:
-            with lock:
-                scan_status['last_remap'].update(status='completed', completed_at=agora())
-
-        return True
-
-    except Exception:
-
-        with lock:
-            scan_status['error'] = 'Não foi possível concluir a varredura. Tente escanear a rede novamente.'
-            if remap:
-                scan_status['last_remap']['status'] = 'error'
-
-        logger.exception(
-            "Erro durante o scanner."
-        )
-
-        audit(
-            "scanner",
-            "erro",
-            "Falha no escaneamento"
-        )
-
-        return False
-
-    finally:
-
-        with lock:
-            scan_status["scanning"] = False
-            scan_status['remapping'] = False
-
-        scan_lock.release()
-
-
-def start_network_scan(remap=False):
-    if not scan_lock.acquire(blocking=False):
-        return False
-    with lock:
-        scan_status.update(scanning=True, remapping=remap, progress=0, total=len(HOSTS), error=None)
-        if remap:
-            scan_status['last_remap'] = {'id': str(uuid.uuid4()), 'status': 'queued', 'removed': 0, 'started_at': agora()}
-    try:
-        threading.Thread(target=scan_network_locked, kwargs={'remap': remap}, daemon=True, name='STI-network-scan').start()
-    except Exception:
-        with lock:
-            scan_status.update(scanning=False, remapping=False)
-            if remap:
-                scan_status['last_remap']['status'] = 'error'
-        scan_lock.release()
-        raise
-    return True
-
-
-def scanner_loop():
-
-    while True:
-
-        scan_network()
-
-        time.sleep(SCAN_INTERVAL)
-
-
-# ==========================================
 # API DE DISPOSITIVOS
 # ==========================================
 
 @app.route("/api/devices")
-@require_admin
+@require_role("viewer")
 def api_devices():
     now = datetime.now()
     with lock:
@@ -1197,212 +803,6 @@ def api_devices():
     online = sum(d['online'] for d in items)
     return jsonify(devices=items,summary={'total':len(items),'online':online,'offline':len(items)-online},scan=status,
         identity_conflicts=[dict(zip(('agent_id','ip','description','last_seen'),row)) for row in conflicts])
-
-
-# ==========================================
-# COMANDOS REMOTOS V2
-# ==========================================
-
-COMMAND_ALLOWED = {
-    "restart",
-    "shutdown",
-    "msg"
-}
-
-COMMAND_TRANSITIONS = {
-    "delivered": {
-        "accepted",
-        "rejected",
-        "failed"
-    },
-
-    "accepted": {
-        "completed",
-        "rejected",
-        "failed",
-        "initiated"
-    }
-}
-
-
-# ==========================================
-# CRIAR COMANDO
-# ==========================================
-
-def expire_commands(conn):
-    now = datetime.now()
-    rows = conn.execute("""
-        SELECT id, ip, command, status, device_id FROM command_jobs
-        WHERE (status IN ('queued', 'delivered') AND requested_at < ?)
-           OR (status = 'accepted' AND updated_at < ?)
-    """, ((now - timedelta(seconds=COMMAND_TTL)).isoformat(),
-          (now - timedelta(seconds=COMMAND_RUNNING_TTL)).isoformat())).fetchall()
-    for job_id, ip, command, status, device_id in rows:
-        result = "Prazo excedido; execução não confirmada. Confira a máquina antes de reenviar."
-        conn.execute("UPDATE command_jobs SET status='expired', result=?, updated_at=? WHERE id=?",
-                     (result, now.isoformat(), job_id))
-        conn.execute("""INSERT INTO audit_events
-            (timestamp, category, ip, status, description, device_id) VALUES (?, 'comando', ?, 'expired', ?, ?)""",
-            (now.isoformat(), ip, f"{command}: {result} ID: {job_id}",device_id))
-
-
-def create_command(
-    ip,
-    command,
-    message="",
-    device_id=None
-):
-
-    job_id = str(uuid.uuid4())
-
-    timestamp = agora()
-
-    with db_connect() as conn:
-
-        conn.execute("BEGIN IMMEDIATE")
-        expire_commands(conn)
-
-        existing = conn.execute("""
-            SELECT id
-            FROM command_jobs
-            WHERE ip = ?
-              AND status IN (
-                  'queued',
-                  'delivered',
-                  'accepted'
-              )
-            LIMIT 1
-        """, (ip,)).fetchone()
-
-        if existing:
-            return None
-
-        conn.execute("""
-            INSERT INTO command_jobs (
-                id,
-                ip,
-                command,
-                message,
-                status,
-                requested_by,
-                requested_at,
-                updated_at, device_id
-            )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, (
-            job_id,
-            ip,
-            command,
-            message,
-            "queued",
-            "admin",
-            timestamp,
-            timestamp, device_id
-        ))
-
-    audit(
-        "comando",
-        "pendente",
-        f"Comando {command} solicitado. ID: {job_id}",
-        ip
-    )
-
-    return job_id
-
-
-# ==========================================
-# ENTREGAR COMANDO AO AGENTE
-# ==========================================
-
-def deliver_command(ip, device_id=None):
-
-    timestamp = agora()
-
-    with db_connect() as conn:
-
-        conn.execute("BEGIN IMMEDIATE")
-        expire_commands(conn)
-
-        row = conn.execute("""
-            SELECT id, command, message, status
-            FROM command_jobs
-            WHERE ip = ?
-              AND COALESCE(device_id,'') = COALESCE(?,'')
-              AND status IN ('queued', 'delivered')
-            ORDER BY requested_at ASC
-            LIMIT 1
-        """, (ip,device_id)).fetchone()
-
-        if not row:
-            return None
-
-        job_id, command, message, previous_status = row
-
-        conn.execute("""
-            UPDATE command_jobs
-            SET status = 'delivered',
-                delivered_at = ?,
-                updated_at = ?
-            WHERE id = ?
-        """, (
-            timestamp,
-            timestamp,
-            job_id
-        ))
-
-    if previous_status == "queued":
-        audit("comando", "entregue", f"Comando {command} entregue. ID: {job_id}", ip)
-
-    return {
-        "id": job_id,
-        "command": command,
-        "message": message
-    }
-
-
-# ==========================================
-# CONSULTAR COMANDO
-# ==========================================
-
-def get_command(job_id):
-
-    with db_connect() as conn:
-        expire_commands(conn)
-        row = conn.execute("""
-            SELECT
-                id,
-                ip,
-                command,
-                status,
-                requested_by,
-                requested_at,
-                delivered_at,
-                updated_at,
-                result
-            FROM command_jobs
-            WHERE id = ?
-        """, (
-            job_id,
-        )).fetchone()
-
-    if not row:
-        return None
-
-    columns = [
-        "id",
-        "ip",
-        "command",
-        "status",
-        "requested_by",
-        "requested_at",
-        "delivered_at",
-        "updated_at",
-        "result"
-    ]
-
-    return dict(
-        zip(columns, row)
-    )
 
 
 # ==========================================
@@ -1483,330 +883,10 @@ def api_agent():
 # API DE ENVIO DE COMANDOS
 # ==========================================
 
-@app.route(
-    "/api/command/<ip>",
-    methods=["POST"]
-)
-@require_admin
-def api_command(ip):
-
-    if not valid_ip(ip):
-
-        return jsonify({
-            "ok": False,
-            "error": "IP inválido"
-        }), 400
-
-    data = request.get_json(
-        silent=True
-    )
-
-    if not isinstance(data, dict):
-
-        return jsonify({
-            "ok": False,
-            "error": "JSON inválido"
-        }), 400
-
-    command = str(
-        data.get("command", "")
-    ).strip()
-
-    if command not in COMMAND_ALLOWED:
-
-        return jsonify({
-            "ok": False,
-            "error": "Comando não permitido"
-        }), 400
-
-    message = str(
-        data.get("message") or ""
-    ).strip()
-    if len(message) > 500:
-        return jsonify(ok=False, error="Mensagem limitada a 500 caracteres"), 400
-
-    if command == "msg" and not message:
-
-        return jsonify({
-            "ok": False,
-            "error": "Mensagem obrigatória"
-        }), 400
-
-    with lock:
-
-        device = devices.get(ip)
-
-        if not device:
-
-            return jsonify({
-                "ok": False,
-                "error": "Dispositivo não encontrado"
-            }), 404
-
-        if not device.get("agent_seen"):
-
-            return jsonify({
-                "ok": False,
-                "error": "Agente não autenticado"
-            }), 409
-
-        if not get_agent_online(device):
-
-            return jsonify({
-                "ok": False,
-                "error": "Agente indisponível"
-            }), 409
-
-        if command not in device.get("capabilities", ["msg"]):
-            return jsonify(ok=False, error="Comando não habilitado neste agente"), 409
-
-        if device.get('device_id') and data.get('device_id') != device['device_id']:
-            return jsonify(ok=False, error="Identidade alterada. Atualize o painel antes de enviar a ação."), 409
-
-        job_id = create_command(ip, command, message, device.get('device_id'))
-
-    if job_id is None:
-
-        return jsonify({
-            "ok": False,
-            "error": "Já existe comando em andamento"
-        }), 409
-
-    return jsonify({
-        "ok": True,
-        "command_id": job_id,
-        "status": "queued",
-        "executed": False
-    }), 202
-
-
-# ==========================================
-# AGENTE CONFIRMA STATUS
-# ==========================================
-
-@app.route(
-    "/api/agent/command-status",
-    methods=["POST"]
-)
-def api_command_status():
-
-    if not agent_authenticated():
-
-        return jsonify({
-            "ok": False,
-            "error": "Token inválido"
-        }), 401
-
-    ip = request.remote_addr
-
-    if not valid_ip(ip):
-
-        return jsonify({
-            "ok": False,
-            "error": "IP não autorizado"
-        }), 403
-
-    data = request.get_json(
-        silent=True
-    )
-
-    if not isinstance(data, dict):
-
-        return jsonify({
-            "ok": False,
-            "error": "JSON inválido"
-        }), 400
-
-    job_id = str(
-        data.get("id", "")
-    ).strip()
-
-    status = str(
-        data.get("status", "")
-    ).strip()
-
-    result = str(
-        data.get("result", "")
-    )[:500]
-
-    allowed_statuses = {
-        "accepted",
-        "rejected",
-        "completed",
-        "failed",
-        "initiated"
-    }
-
-    if (
-        not job_id
-        or status not in allowed_statuses
-    ):
-
-        return jsonify({
-            "ok": False,
-            "error": "Dados inválidos"
-        }), 400
-
-    timestamp = agora()
-
-    with db_connect() as conn:
-
-        conn.execute("BEGIN IMMEDIATE")
-        expire_commands(conn)
-
-        row = conn.execute("""
-            SELECT status, command, device_id
-            FROM command_jobs
-            WHERE id = ?
-              AND ip = ?
-        """, (
-            job_id,
-            ip
-        )).fetchone()
-
-        if not row:
-
-            return jsonify({
-                "ok": False,
-                "error": "Comando não encontrado"
-            }), 404
-
-        previous, command, job_device_id = row
-        if job_device_id:
-            binding = conn.execute("SELECT agent_id,instance_id,hardware_key FROM machine_inventory WHERE device_id=? AND current_ip=?", (job_device_id,ip)).fetchone()
-            if (not binding or data.get('agent_id') != binding[0] or data.get('instance_id') != binding[1]
-                    or (binding[2] and data.get('hardware_key') != binding[2])):
-                return jsonify(ok=False,error="A identidade não corresponde ao destinatário do comando"), 409
-
-        # Confirmação repetida
-        if previous == status:
-
-            return jsonify({
-                "ok": True,
-                "status": status
-            })
-
-        allowed_next = COMMAND_TRANSITIONS.get(
-            previous,
-            set()
-        )
-
-        if status not in allowed_next:
-
-            return jsonify({
-                "ok": False,
-                "error": "Transição inválida"
-            }), 409
-
-        conn.execute("""
-            UPDATE command_jobs
-            SET status = ?,
-                result = ?,
-                updated_at = ?
-            WHERE id = ?
-              AND ip = ?
-        """, (
-            status,
-            result,
-            timestamp,
-            job_id,
-            ip
-        ))
-
-    audit(
-        "comando",
-        status,
-        f"{command}: {result or status}. ID: {job_id}",
-        ip
-    )
-
-    return jsonify({
-        "ok": True,
-        "status": status
-    })
-
-
-# ==========================================
-# CONSULTA DO STATUS DO COMANDO
-# ==========================================
-
-@app.route(
-    "/api/commands/<job_id>",
-    methods=["GET"]
-)
-@require_admin
-def api_get_command(job_id):
-
-    command = get_command(
-        job_id
-    )
-
-    if command is None:
-
-        return jsonify({
-            "ok": False,
-            "error": "Comando não encontrado"
-        }), 404
-
-    return jsonify({
-        "ok": True,
-        "job": command
-    })
-
-
 # ==========================================
 # ESCANEAR REDE MANUALMENTE
 # ==========================================
 
-@app.route(
-    "/api/scan",
-    methods=["POST"]
-)
-@require_admin
-def api_scan():
-
-    try:
-        started = start_network_scan()
-    except (RuntimeError, OSError):
-        logger.exception('Não foi possível iniciar o scanner.')
-        return jsonify(ok=False, error='Não foi possível iniciar a varredura. Tente novamente.'), 503
-
-    if not started:
-
-        return jsonify({
-            "ok": False,
-            "error": "Scan já em andamento"
-        }), 409
-
-    audit(
-        "scanner",
-        "solicitado",
-        "Escaneamento manual solicitado"
-    )
-
-    return jsonify({
-        "ok": True,
-        "status": "iniciado"
-    }), 202
-
-
-@app.route('/api/remap', methods=['GET', 'POST'])
-@require_admin
-def api_remap():
-    if request.method == 'GET':
-        return jsonify(ok=True, **discovery_remap_preview())
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict) or data.get('confirm') is not True:
-        return jsonify(ok=False, error='Confirme a limpeza dos registros sem agente.'), 400
-    try:
-        started = start_network_scan(remap=True)
-    except (RuntimeError, OSError):
-        logger.exception('Não foi possível iniciar o remapeamento.')
-        return jsonify(ok=False, error='Não foi possível iniciar o remapeamento. Tente novamente.'), 503
-    if not started:
-        return jsonify(ok=False, error='Aguarde a varredura atual terminar antes de remapear.'), 409
-    with lock:
-        return jsonify(ok=True, remap_id=scan_status['last_remap']['id'], scan=dict(scan_status)), 202
 
 
 # ==========================================
@@ -1814,7 +894,7 @@ def api_remap():
 # ==========================================
 
 @app.route("/api/history")
-@require_admin
+@require_role("viewer")
 def api_history():
 
     with db_connect() as conn:
@@ -1839,7 +919,7 @@ def api_history():
 # ==========================================
 
 @app.route("/api/events")
-@require_admin
+@require_role("viewer")
 def api_events():
 
     try:
@@ -1964,6 +1044,19 @@ organizacao.register_routes(app, require_admin, db_connect, devices, lock, valid
 inventario.register_routes(app, require_admin, db_connect, devices, lock, OFFLINE_THRESHOLD)
 releases.register_routes(app, require_admin, db_connect, lambda: DB_FILE, agent_authenticated, valid_ip)
 
+scanner_register_routes(app)
+
+comandos_register_routes(app)
+
+auth_register_routes(
+    app,
+    login_lock,
+    login_attempts,
+    login_attempts_por_usuario,
+    audit,
+    login_peer,
+)
+
 
 # ==========================================
 # INICIALIZAÇÃO
@@ -2012,8 +1105,54 @@ def main():
         NETWORK
     )
 
+    # Segunda porta de escuta opcional (ex.: 127.0.0.1:5001 só para o nginx).
+    # Vazio = somente a porta principal (comportamento atual).
+    secondary_port_raw = setting("STI_SECONDARY_PORT", "")
+    secondary_port = None
+    if secondary_port_raw:
+        try:
+            secondary_port = int(secondary_port_raw)
+        except ValueError:
+            logger.warning('Porta secundária ignorada (inválida): %s', secondary_port_raw)
+
+    # trusted_proxy do waitress: só aceita X-Forwarded-For de IPs configurados.
+    # Conexões diretas dos agentes pela LAN continuam usando o IP real (remote_addr).
+    trusted_proxy = None
+    if TRUSTED_PROXIES:
+        trusted_proxy = ",".join(str(p) for p in TRUSTED_PROXIES)
+
     from waitress import serve
-    serve(app, host=HOST, port=PORT, threads=8)
+    serve(
+        app,
+        host=HOST,
+        port=PORT,
+        threads=8,
+        trusted_proxy=trusted_proxy,
+        trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
+        clear_untrusted_proxy_headers=True,
+    )
+
+    # Se houver porta secundária, sobe uma instância Waitress adicional nela.
+    if secondary_port is not None:
+        from waitress import serve as serve_secondary
+
+        def _serve_secondary():
+            serve_secondary(
+                app,
+                host="127.0.0.1",
+                port=secondary_port,
+                threads=4,
+                trusted_proxy=trusted_proxy,
+                trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
+                clear_untrusted_proxy_headers=True,
+            )
+
+        import threading as _threading
+        _threading.Thread(target=_serve_secondary, daemon=True, name="STI-waitress-secondary").start()
+        logger.info(
+            "Porta secundária (nginx): 127.0.0.1:%d",
+            secondary_port,
+        )
 
 
 if __name__ == "__main__":

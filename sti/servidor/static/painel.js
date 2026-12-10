@@ -83,6 +83,7 @@ function init() {
    initLogFilters();
    initQuickLinks();
    initLogout();
+   initUsuarioLogado();
 
     updateClock();
 
@@ -2296,6 +2297,30 @@ function initNotifications() {
         try { await fetch('/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) { /* segue para o login */ }
         window.location.assign('/login');
       });
+    }
+
+    async function initUsuarioLogado() {
+      try {
+        const resposta = await fetch('/api/usuario', { credentials: 'same-origin' });
+        if (!resposta.ok) return;
+        const dados = await resposta.json();
+        const elemento = document.getElementById('usuarioLogado');
+        if (elemento && dados.user) {
+          elemento.textContent = `Logado como: ${dados.user} (${dados.role || 'admin'})`;
+        }
+        // O servidor já é a barreira real; aqui apenas desativa atalhos visuais.
+        if (dados.role !== 'admin') {
+          for (const id of ['btnRestart', 'btnShutdown']) {
+            const botao = document.getElementById(id);
+            if (botao) {
+              botao.disabled = true;
+              botao.title = 'Ação restrita a administradores';
+            }
+          }
+        }
+      } catch (_) {
+        // Sem usuário logado; sem impacto na funcionalidade.
+      }
     }
 
     init();

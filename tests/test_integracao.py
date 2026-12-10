@@ -22,6 +22,7 @@ os.environ.update({
 from sti.servidor import app as server
 from sti.agente import cliente as agente
 import requests
+from werkzeug.security import generate_password_hash
 from scripts.preparar_config import preparar
 
 
@@ -571,6 +572,159 @@ class IntegrationTests(unittest.TestCase):
         self.assertNotIn("STI_SECRET_KEY", agent_config)
         with self.assertRaises(SystemExit):
             preparar(self.folder)
+
+    # ==========================================
+    # USUÁRIOS NOMEADOS E PAPÉIS
+    # ==========================================
+
+    def _criar_usuario(self, username, senha, papel="viewer", ativo=1):
+        with server.db_connect() as conn:
+            conn.execute(
+                "INSERT OR REPLACE INTO panel_users "
+                "(username, password_hash, role, active, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (
+                    username,
+                    generate_password_hash(senha),
+                    papel,
+                    ativo,
+                    datetime.now().isoformat(),
+                ),
+            )
+            conn.commit()
+
+    def test_login_com_usuario_e_senha_validos(self):
+        self._criar_usuario("operadora", "senha123", "operator")
+        resposta = self.client.post(
+            "/login",
+            data={"username": "operadora", "password": "senha123"},
+        )
+        self.assertEqual(resposta.status_code, 302)
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["user"], "operadora")
+            self.assertEqual(session["role"], "operator")
+            self.assertEqual(session["admin"], True)
+
+    def test_login_sem_usuario_mantem_comportamento_legado(self):
+        # Somente senha (STI_ADMIN_PASSWORD) continua funcionando como admin.
+        resposta = self.client.post(
+            "/login",
+            data={"password": server.ADMIN_PASSWORD},
+        )
+        self.assertEqual(resposta.status_code, 302)
+        with self.client.session_transaction() as session:
+            self.assertEqual(session["admin"], True)
+            self.assertEqual(session["user"], "")
+
+    def test_login_usuario_inativo_recusado(self):
+        self._criar_usuario("inativo", "senha123", "viewer", ativo=0)
+        resposta = self.client.post(
+            "/login",
+            data={"username": "inativo", "password": "senha123"},
+        )
+        self.assertEqual(resposta.status_code, 401)
+
+    def test_rate_limit_por_usuario(self):
+        self._criar_usuario("rate", "senha123", "viewer")
+        for _ in range(5):
+            self.client.post(
+                "/login",
+                data={"username": "rate", "password": "errada"},
+            )
+        # 6ª tentativa deve ser bloqueada por rate limit de usuário.
+        resposta = self.client.post(
+            "/login",
+            data={"username": "rate", "password": "errada"},
+        )
+        self.assertEqual(resposta.status_code, 429)
+
+    def test_rota_admin_recusa_viewer(self):
+        self._criar_usuario("visitou", "senha123", "viewer")
+        with self.client.session_transaction() as session:
+            session.clear()
+            session["user"] = "visitou"
+            session["role"] = "viewer"
+            session["admin"] = False
+        resposta = self.client.post("/api/remap", json={"confirm": True})
+        self.assertEqual(resposta.status_code, 403)
+
+    def test_requested_by_grava_usuario_real(self):
+        self._criar_usuario("operadora", "senha123", "operator")
+        with self.client.session_transaction() as session:
+            session.clear()
+            session["user"] = "operadora"
+            session["role"] = "operator"
+            session["admin"] = True
+        self.heartbeat()
+        resposta = self.command()
+        self.assertEqual(resposta.status_code, 202)
+        job_id = resposta.json["command_id"]
+        comando = server.get_command(job_id)
+        self.assertEqual(comando["requested_by"], "operadora")
+
+    def test_api_usuario_retorna_usuario_logado(self):
+        self._criar_usuario("operadora", "senha123", "operator")
+        with self.client.session_transaction() as session:
+            session.clear()
+            session["user"] = "operadora"
+            session["role"] = "operator"
+            session["admin"] = True
+        resposta = self.client.get("/api/usuario")
+        self.assertEqual(resposta.status_code, 200)
+        dados = resposta.json
+        self.assertEqual(dados["ok"], True)
+        self.assertEqual(dados["user"], "operadora")
+        self.assertEqual(dados["role"], "operator")
+
+    # ==========================================
+    # STI_TRUSTED_PROXIES (HTTPS / proxy)
+    # ==========================================
+
+    def test_trusted_proxy_vazio_comportamento_atual(self):
+        # Com STI_TRUSTED_PROXIES vazio, nenhum IP é confiável.
+        self.assertEqual(server.TRUSTED_PROXIES, [])
+        self.assertFalse(server.is_trusted_proxy("10.2.116.50"))
+        self.assertFalse(server.is_trusted_proxy("127.0.0.1"))
+
+    def test_trusted_proxy_aceita_ip_do_proxy(self):
+        import ipaddress
+        proxy = ipaddress.ip_network("10.2.116.100/32")
+        server.TRUSTED_PROXIES = [proxy]
+        try:
+            self.assertTrue(server.is_trusted_proxy("10.2.116.100"))
+        finally:
+            server.TRUSTED_PROXIES = []
+
+    def test_login_peer_ignora_xff_quando_proxy_nao_confiavel(self):
+        # Com TRUSTED_PROXIES vazio, XFF é ignorado e usa remote_addr.
+        with self.client.application.test_request_context(
+            "/login",
+            method="POST",
+            environ_base={"REMOTE_ADDR": "10.2.116.50"},
+            headers={"X-Forwarded-For": "1.2.3.4"},
+        ):
+            from flask import request
+            peer = server.login_peer(request)
+            self.assertEqual(peer, "10.2.116.50")
+
+    def test_login_peer_usar_xff_do_proxy_confiavel(self):
+        # Simula STI_TRUSTED_PROXIES contendo o proxy.
+        original = server.TRUSTED_PROXIES
+        import ipaddress
+        try:
+            server.TRUSTED_PROXIES = [ipaddress.ip_network("10.2.116.100/32")]
+            with self.client.application.test_request_context(
+                "/login",
+                method="POST",
+                environ_base={"REMOTE_ADDR": "10.2.116.100"},
+                headers={"X-Forwarded-For": "10.2.116.50"},
+            ):
+                from flask import request
+                peer = server.login_peer(request)
+                # XFF do proxy confiável é aceito: o IP real do cliente é 10.2.116.50
+                self.assertEqual(peer, "10.2.116.50")
+        finally:
+            server.TRUSTED_PROXIES = original
 
 
 if __name__ == "__main__":
