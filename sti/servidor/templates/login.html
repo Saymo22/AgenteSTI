@@ -2,59 +2,412 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark">
 
-    <title>STI | Login</title>
+    <title>Centro de Monitoramento STI | Login</title>
 
     <style>
 
-        * {
-            box-sizing: border-box;
+        :root {
+            --bg-0: #040a14;
+            --bg-1: #0a1526;
+            --text: #eaf3ff;
+            --muted: #8ea9c6;
+            --cyan: #3be4ff;
+            --green: #009c3b;
+            --yellow: #ffdf00;
         }
+
+        * { box-sizing: border-box; }
+
+        html, body { height: 100%; }
 
         body {
             margin: 0;
             min-height: 100vh;
             display: grid;
             place-items: center;
-            background: #07111f;
-            color: white;
-            font-family: Arial, sans-serif;
+            padding: 28px 18px;
+            font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(900px 600px at 12% 8%, rgba(0, 156, 59, .20), transparent 60%),
+                radial-gradient(820px 600px at 88% 92%, rgba(59, 228, 255, .16), transparent 62%),
+                radial-gradient(700px 520px at 82% -5%, rgba(255, 223, 0, .09), transparent 58%),
+                linear-gradient(160deg, var(--bg-0) 0%, var(--bg-1) 58%, #040a14 100%);
+            background-attachment: fixed;
+            overflow-x: hidden;
+            position: relative;
         }
+
+        /* ---------- Cenário de fundo ---------- */
+
+        .bg-flag {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: min(1500px, 165vw);
+            transform: translate(-50%, -50%) rotate(-9deg);
+            opacity: .14;
+            filter: blur(1.5px) saturate(145%);
+            pointer-events: none;
+            z-index: 0;
+            -webkit-mask-image: radial-gradient(closest-side, #000 48%, transparent 84%);
+            mask-image: radial-gradient(closest-side, #000 48%, transparent 84%);
+        }
+
+        .bg-flag svg {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(96, 150, 205, .07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(96, 150, 205, .07) 1px, transparent 1px);
+            background-size: 64px 64px;
+            -webkit-mask-image: radial-gradient(ellipse at center, #000 15%, transparent 72%);
+            mask-image: radial-gradient(ellipse at center, #000 15%, transparent 72%);
+        }
+
+        /* ---------- Cartão ---------- */
+
+        .card {
+            position: relative;
+            z-index: 1;
+            width: 420px;
+            max-width: 100%;
+            padding: 42px 36px 28px;
+            border-radius: 28px;
+            background: linear-gradient(180deg, rgba(21, 41, 70, .95), rgba(8, 18, 33, .98));
+            border: 1px solid rgba(96, 150, 205, .22);
+            box-shadow:
+                0 50px 100px -40px rgba(0, 0, 0, .95),
+                0 0 0 1px rgba(255, 255, 255, .04) inset,
+                0 1px 0 rgba(255, 255, 255, .10) inset,
+                0 0 90px -30px rgba(59, 228, 255, .35);
+            backdrop-filter: blur(20px) saturate(150%);
+            -webkit-backdrop-filter: blur(20px) saturate(150%);
+            overflow: hidden;
+            animation: cardIn .85s cubic-bezier(.16, 1, .3, 1) both;
+        }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(24px) scale(.97); }
+            to   { opacity: 1; transform: none; }
+        }
+
+        .top-strip {
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--green), var(--yellow) 46%, var(--cyan));
+            opacity: .95;
+        }
+
+        .glow {
+            position: absolute;
+            top: -130px;
+            right: -100px;
+            width: 330px;
+            height: 330px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(59, 228, 255, .30), transparent 66%);
+            filter: blur(22px);
+            pointer-events: none;
+        }
+
+        /* ---------- Cabeçalho ---------- */
+
+        .card-head {
+            position: relative;
+            display: grid;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .flag-chip {
+            width: 54px;
+            height: 54px;
+            margin-bottom: 4px;
+            border-radius: 17px;
+            overflow: hidden;
+            background: #00112b;
+            box-shadow:
+                0 14px 28px -12px rgba(0, 0, 0, .9),
+                0 0 0 1px rgba(255, 255, 255, .14) inset,
+                0 0 26px -6px rgba(255, 223, 0, .40);
+        }
+
+        .flag-chip svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .eyebrow {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: #7fa1c4;
+        }
+
+        .dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #2ee66b;
+            animation: pulse 2.4s infinite;
+        }
+
+        @keyframes pulse {
+            0%   { box-shadow: 0 0 0 0 rgba(46, 230, 107, .65); }
+            70%  { box-shadow: 0 0 0 9px rgba(46, 230, 107, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(46, 230, 107, 0); }
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(1.35rem, 4.4vw, 1.62rem);
+            line-height: 1.22;
+            font-weight: 800;
+            letter-spacing: -.02em;
+            color: #f2f8ff;
+        }
+
+        h1 .accent {
+            background: linear-gradient(120deg, var(--yellow), #7cf29b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .sub {
+            margin: 0;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: var(--muted);
+        }
+
+        /* ---------- Formulário ---------- */
 
         form {
-            width: 350px;
-            max-width: 92vw;
-            padding: 34px;
             display: grid;
-            gap: 18px;
-            background: #10223a;
-            border: 1px solid #29415c;
-            border-radius: 22px;
+            gap: 14px;
         }
 
-        h2 {
-            margin: 0 0 10px;
-        }
+        .field { position: relative; }
 
-        input {
-            padding: 15px;
-            background: #07111f;
-            border: 1px solid #29415c;
-            border-radius: 12px;
-            color: white;
+        .field input {
+            width: 100%;
+            height: 62px;
+            padding: 24px 48px 6px 46px;
+            font-family: inherit;
+            font-size: 15px;
+            color: var(--text);
+            background: rgba(3, 10, 22, .68);
+            border: 1px solid rgba(96, 150, 205, .22);
+            border-radius: 15px;
             outline: none;
+            caret-color: var(--cyan);
+            transition: border-color .25s, box-shadow .25s, background .25s;
         }
 
-        button {
-            padding: 15px;
+        .field--pw input { padding-right: 54px; }
+
+        .field input::placeholder { color: transparent; }
+
+        .field input:hover { border-color: rgba(96, 150, 205, .38); }
+
+        .field input:focus {
+            border-color: rgba(59, 228, 255, .65);
+            background: rgba(3, 10, 22, .88);
+            box-shadow:
+                0 0 0 3px rgba(59, 228, 255, .14),
+                0 0 30px -10px rgba(59, 228, 255, .65);
+        }
+
+        .field input:focus-visible { outline: none; }
+
+        .f-icon {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            width: 20px;
+            height: 20px;
+            transform: translateY(-50%);
+            color: #5f7d9e;
+            pointer-events: none;
+            transition: color .25s;
+        }
+
+        .f-icon svg { display: block; width: 100%; height: 100%; }
+
+        .field:focus-within .f-icon { color: var(--cyan); }
+
+        .field label {
+            position: absolute;
+            left: 46px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 14.5px;
+            color: #7f9bb8;
+            pointer-events: none;
+            transition: top .2s ease, font-size .2s ease, color .2s ease,
+                        letter-spacing .2s ease, transform .2s ease;
+        }
+
+        .field input:focus + label,
+        .field input:not(:placeholder-shown) + label {
+            top: 11px;
+            transform: none;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            color: #5fb8d6;
+        }
+
+        .toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            width: 38px;
+            height: 38px;
+            display: grid;
+            place-items: center;
+            transform: translateY(-50%);
+            background: transparent;
             border: none;
-            border-radius: 12px;
-            background: #3be4ff;
-            color: #07111f;
-            font-weight: bold;
+            border-radius: 11px;
+            color: #5f7d9e;
             cursor: pointer;
+            transition: color .2s, background .2s;
+        }
+
+        .toggle:hover {
+            color: var(--cyan);
+            background: rgba(59, 228, 255, .10);
+        }
+
+        .toggle svg { width: 19px; height: 19px; }
+
+        .toggle .eye-off { display: none; }
+        .toggle.is-on .eye { display: none; }
+        .toggle.is-on .eye-off { display: block; }
+
+        .hint {
+            margin: -6px 0 2px 4px;
+            font-size: 11.5px;
+            line-height: 1.4;
+            color: #6d88a5;
+        }
+
+        /* ---------- Botão ---------- */
+
+        .btn {
+            position: relative;
+            overflow: hidden;
+            height: 56px;
+            margin-top: 6px;
+            border: none;
+            border-radius: 15px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: .03em;
+            color: #04121e;
+            cursor: pointer;
+            background: linear-gradient(135deg, #7af6ff 0%, var(--cyan) 45%, #12b6e2 100%);
+            box-shadow:
+                0 16px 36px -16px rgba(59, 228, 255, .9),
+                0 1px 0 rgba(255, 255, 255, .55) inset,
+                0 -2px 0 rgba(0, 0, 0, .12) inset;
+            transition: transform .18s ease, box-shadow .25s ease, filter .25s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.05);
+            box-shadow:
+                0 22px 44px -18px rgba(59, 228, 255, 1),
+                0 1px 0 rgba(255, 255, 255, .7) inset;
+        }
+
+        .btn:active {
+            transform: translateY(0) scale(.995);
+        }
+
+        .btn::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -60%;
+            width: 40%;
+            height: 100%;
+            pointer-events: none;
+            background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+            transform: skewX(-18deg);
+            transition: left .65s ease;
+        }
+
+        .btn:hover::after { left: 120%; }
+
+        /* ---------- Rodapé ---------- */
+
+        .card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 24px;
+            padding-top: 18px;
+            border-top: 1px solid rgba(96, 150, 205, .14);
+            font-size: 11.5px;
+            letter-spacing: .04em;
+            color: #6d88a5;
+        }
+
+        .card-foot svg {
+            width: 14px;
+            height: 14px;
+            flex: none;
+            color: #4f9d78;
+        }
+
+        /* ---------- Ajustes finos ---------- */
+
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover,
+        input:-webkit-autofill:focus {
+            -webkit-text-fill-color: var(--text);
+            -webkit-box-shadow: 0 0 0 1000px #071426 inset;
+            caret-color: var(--text);
+            transition: background-color 9999s ease-out;
+        }
+
+        :focus-visible {
+            outline: 2px solid rgba(59, 228, 255, .85);
+            outline-offset: 2px;
+        }
+
+        @media (max-width: 420px) {
+            .card { padding: 34px 22px 24px; border-radius: 22px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * { animation: none !important; transition: none !important; }
         }
 
     </style>
@@ -62,30 +415,143 @@
 
 <body>
 
-    <form method="POST">
+    <!-- Símbolo reutilizável da bandeira do Brasil -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+        <symbol id="flag-br" viewBox="0 0 840 600">
+            <rect width="840" height="600" fill="#009C3B"/>
+            <path d="M420 52 790 300 420 548 50 300Z" fill="#FFDF00"/>
+            <circle cx="420" cy="300" r="150" fill="#002776"/>
+            <path d="M281 254c46 60 232 60 278 0l-16 46c-62 52-184 52-246 0z" fill="#fff"/>
+            <g fill="#fff">
+                <circle cx="420" cy="186" r="9"/>
+                <circle cx="352" cy="208" r="6"/>
+                <circle cx="490" cy="210" r="6"/>
+                <circle cx="392" cy="244" r="4"/>
+                <circle cx="452" cy="246" r="4"/>
+                <circle cx="300" cy="240" r="4"/>
+                <circle cx="540" cy="242" r="4"/>
+                <circle cx="420" cy="404" r="8"/>
+                <circle cx="366" cy="368" r="5"/>
+                <circle cx="474" cy="374" r="5"/>
+                <circle cx="322" cy="352" r="4"/>
+                <circle cx="520" cy="350" r="4"/>
+            </g>
+        </symbol>
+    </svg>
 
-        <h2>STI Command Center</h2>
+    <!-- Bandeira como marca d'água de fundo -->
+    <div class="bg-flag" aria-hidden="true">
+        <svg viewBox="0 0 840 600" preserveAspectRatio="xMidYMid meet">
+            <use href="#flag-br"></use>
+        </svg>
+    </div>
 
-        <input
-            type="text"
-            name="username"
-            placeholder="Usuário (opcional para a senha administrativa)"
-            autocomplete="username"
-        >
+    <div class="bg-grid" aria-hidden="true"></div>
 
-        <input
-            type="password"
-            name="password"
-            placeholder="Senha"
-            autocomplete="current-password"
-            required
-        >
+    <main class="card">
 
-        <button type="submit">
-            Entrar
-        </button>
+        <span class="top-strip" aria-hidden="true"></span>
+        <div class="glow" aria-hidden="true"></div>
 
-    </form>
+        <header class="card-head">
+
+            <div class="flag-chip" aria-hidden="true">
+                <svg viewBox="0 0 840 600" preserveAspectRatio="xMidYMid slice">
+                    <use href="#flag-br"></use>
+                </svg>
+            </div>
+
+            <p class="eyebrow">
+                <span class="dot" aria-hidden="true"></span>
+                Acesso restrito
+            </p>
+
+            <h1>Centro de Monitoramento <span class="accent">STI</span></h1>
+
+            <p class="sub">Autentique-se para acessar o painel de operações.</p>
+
+        </header>
+
+        <form method="POST">
+
+            <div class="field">
+                <span class="f-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                        <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                </span>
+
+                <input
+                    id="username"
+                    type="text"
+                    name="username"
+                    placeholder=" "
+                    autocomplete="username"
+                >
+                <label for="username">Usuário</label>
+            </div>
+
+            <p class="hint">Opcional quando utilizado com a senha administrativa.</p>
+
+            <div class="field field--pw">
+                <span class="f-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="10" rx="2.5"/>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                    </svg>
+                </span>
+
+                <input
+                    id="password"
+                    type="password"
+                    name="password"
+                    placeholder=" "
+                    autocomplete="current-password"
+                    required
+                >
+                <label for="password">Senha</label>
+
+                <button
+                    type="button"
+                    class="toggle"
+                    id="togglePassword"
+                    aria-label="Mostrar senha"
+                    aria-pressed="false"
+                    aria-controls="password"
+                >
+                    <svg class="eye" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </svg>
+                    <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+                        <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                        <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+                        <line x1="1" y1="1" x2="23" y2="23"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button type="submit" class="btn">Entrar</button>
+
+        </form>
+
+        <footer class="card-foot">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+            Conexão segura · Ambiente monitorado
+        </footer>
+
+    </main>
+
+    <script src="/static/login.js?v=20261210-1" defer></script>
 
 </body>
 </html>
