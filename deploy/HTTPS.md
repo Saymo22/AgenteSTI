@@ -22,7 +22,7 @@ agentes antigos funcionando em HTTP na porta 5000.
   apt-get update && apt-get install -y nginx
   ```
 - Certificado TLS para o domínio/IP do servidor (CA interna ou autoassinado).
-- Variável de ambiente `STI_TRUSTED_PROXY` configurada com o IP do nginx (ex.: `127.0.0.1`).
+- Variável `STI_TRUSTED_PROXIES` configurada com o IP do nginx (ex.: `127.0.0.1`).
 
 ## 1. Gerar o certificado
 
@@ -72,6 +72,7 @@ Crie/edite `sti-config.json` (ou exporte as variáveis):
 
 ```json
 {
+  "STI_HOST": "0.0.0.0",
   "STI_TRUSTED_PROXIES": "127.0.0.1",
   "STI_SECONDARY_PORT": "5001",
   "STI_HTTPS": "true",
@@ -81,6 +82,7 @@ Crie/edite `sti-config.json` (ou exporte as variáveis):
 }
 ```
 
+- `STI_HOST`: interface da porta legada do Waitress. Use `0.0.0.0` para que os agentes antigos alcancem diretamente a porta 5000; a porta secundária do nginx continua limitada a `127.0.0.1`.
 - `STI_TRUSTED_PROXIES`: IP(s) do nginx. O Waitress só aceita `X-Forwarded-For` vindo desses IPs.
 - `STI_SECONDARY_PORT`: porta secundária do Waitress (padrão `5001`), usada apenas pelo nginx.
 - `STI_HTTPS`: quando `true`, o cookie de sessão fica `Secure` e o servidor adiciona `Strict-Transport-Security`.
@@ -130,7 +132,7 @@ restante da frota.
 
 ## 7. Reverter (remover HTTPS)
 
-1. Remova `STI_TRUSTED_PROXY`, `STI_SECONDARY_PORT` e `STI_HTTPS` do `sti-config.json`.
+1. Remova `STI_TRUSTED_PROXIES`, `STI_SECONDARY_PORT` e `STI_HTTPS` do `sti-config.json`.
 2. Desligue o nginx (`systemctl stop nginx`).
 3. Reinicie o servidor STI. Ele volta a escutar apenas na porta 5000 (HTTP).
 

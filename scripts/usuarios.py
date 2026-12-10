@@ -1,14 +1,15 @@
 """Gerenciamento de usuários nomeados do painel STI (somente servidor).
 
 Subcomandos:
-  criar     <usuario> <senha> [papel]   - cria um usuário (papel: viewer|operator|admin)
+  criar     <usuario> [papel]           - cria um usuário (senha solicitada sem exibição)
   listar                              - lista todos os usuários e seus papéis
   desativar <usuario>                 - desativa um usuário (não permite login)
-  senha     <usuario> <senha nova>    - troca a senha de um usuário
+  senha     <usuario>                 - troca a senha (solicitada sem exibição)
 
 Não altera o agente, nem o protocolo, nem nenhuma release.
 """
 import argparse
+import getpass
 import json
 import sqlite3
 import sys
@@ -63,13 +64,16 @@ def cmd_criar(args):
     if papel not in ("viewer", "operator", "admin"):
         print("Papel inválido. Use: viewer, operator ou admin.")
         return 1
+    senha = _solicitar_senha("Nova senha: ", confirmar=True)
+    if senha is None:
+        return 1
     with _conectar(db) as conn:
         try:
             conn.execute(
                 "INSERT INTO panel_users "
                 "(username, password_hash, role, active, created_at) "
                 "VALUES (?, ?, ?, 1, ?)",
-                (args.usuario, generate_password_hash(args.senha), papel,
+                (args.usuario, generate_password_hash(senha), papel,
                  __import__("datetime").datetime.now().isoformat()),
             )
             conn.commit()
@@ -124,13 +128,27 @@ def cmd_senha(args):
         if not row:
             print(f"Usuário '{args.usuario}' não encontrado.")
             return 1
+        senha_nova = _solicitar_senha("Nova senha: ", confirmar=True)
+        if senha_nova is None:
+            return 1
         conn.execute(
             "UPDATE panel_users SET password_hash = ? WHERE username = ?",
-            (generate_password_hash(args.senha_nova), args.usuario),
+            (generate_password_hash(senha_nova), args.usuario),
         )
         conn.commit()
     print(f"Senha do usuário '{args.usuario}' alterada.")
     return 0
+
+
+def _solicitar_senha(prompt, confirmar=False):
+    senha = getpass.getpass(prompt)
+    if confirmar and senha != getpass.getpass("Confirme a senha: "):
+        print("As senhas não coincidem.")
+        return None
+    if not senha:
+        print("A senha não pode ficar vazia.")
+        return None
+    return senha
 
 
 def _montar_parser():
@@ -141,7 +159,6 @@ def _montar_parser():
 
     p_criar = sub.add_parser("criar", help="Cria um usuário.")
     p_criar.add_argument("usuario")
-    p_criar.add_argument("senha")
     p_criar.add_argument("papel", nargs="?", default="viewer",
                          help="viewer|operator|admin (padrão: viewer)")
     p_criar.set_defaults(func=cmd_criar)
@@ -155,7 +172,6 @@ def _montar_parser():
 
     p_senha = sub.add_parser("senha", help="Troca a senha de um usuário.")
     p_senha.add_argument("usuario")
-    p_senha.add_argument("senha_nova")
     p_senha.set_defaults(func=cmd_senha)
 
     return parser

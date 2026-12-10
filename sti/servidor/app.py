@@ -55,6 +55,12 @@ from flask import (
 
 from werkzeug.security import generate_password_hash, check_password_hash
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s"
+)
+logger = logging.getLogger("STI")
+
 
 # ==========================================
 # STI COMMAND CENTER - BACKEND V3
@@ -192,13 +198,6 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
     MAX_CONTENT_LENGTH=32768
 )
-
-logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(message)s"
-)
-
-logger = logging.getLogger("STI")
 
 devices = {}
 
@@ -1122,6 +1121,40 @@ def main():
         trusted_proxy = ",".join(str(p) for p in TRUSTED_PROXIES)
 
     from waitress import serve
+
+    # O listener secundário precisa iniciar antes do principal, pois serve()
+    # bloqueia. Ele fica restrito ao loopback e é usado somente pelo nginx.
+    if secondary_port is not None:
+        if not 1 <= secondary_port <= 65535 or secondary_port == PORT:
+            raise ValueError(
+                "STI_SECONDARY_PORT deve ser uma porta válida e diferente de STI_PORT."
+            )
+
+        def _serve_secondary():
+            try:
+                serve(
+                    app,
+                    host="127.0.0.1",
+                    port=secondary_port,
+                    threads=4,
+                    trusted_proxy=trusted_proxy,
+                    trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
+                    clear_untrusted_proxy_headers=True,
+                )
+            except Exception:
+                logger.exception("Falha ao iniciar a porta secundária do nginx.")
+
+        threading.Thread(
+            target=_serve_secondary,
+            daemon=True,
+            name="STI-waitress-secondary",
+        ).start()
+        logger.info(
+            "Porta secundária (nginx): 127.0.0.1:%d",
+            secondary_port,
+        )
+
+    # O listener legado segue atendendo na porta principal.
     serve(
         app,
         host=HOST,
@@ -1131,28 +1164,6 @@ def main():
         trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
         clear_untrusted_proxy_headers=True,
     )
-
-    # Se houver porta secundária, sobe uma instância Waitress adicional nela.
-    if secondary_port is not None:
-        from waitress import serve as serve_secondary
-
-        def _serve_secondary():
-            serve_secondary(
-                app,
-                host="127.0.0.1",
-                port=secondary_port,
-                threads=4,
-                trusted_proxy=trusted_proxy,
-                trusted_proxy_headers={"x-forwarded-for", "x-forwarded-proto"},
-                clear_untrusted_proxy_headers=True,
-            )
-
-        import threading as _threading
-        _threading.Thread(target=_serve_secondary, daemon=True, name="STI-waitress-secondary").start()
-        logger.info(
-            "Porta secundária (nginx): 127.0.0.1:%d",
-            secondary_port,
-        )
 
 
 if __name__ == "__main__":
