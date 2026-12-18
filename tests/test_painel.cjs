@@ -299,6 +299,31 @@ test('cartões distinguem ping, agente, nomes provisórios e latência ausente',
   assert.equal(run(`calcAvgLatency([{online:true,latency:null}])`), null);
 });
 
+test('cartão usa versão e recursos reais do agente e ignora hardware sem comunicação', () => {
+  const {run}=loadPanel();
+  const online=run(`createDeviceCard({ip:'10.2.116.30',name:'PC-30',os:'Windows 11',online:true,agent_online:true,agent_version:'3.5.6',latency:12,hw:{cpu:95,ram_total:16,ram_free:4,disk_total:200,disk_free:50}})`);
+  assert.ok(online.includes('v3.5.6'));
+  assert.ok(online.includes('Crítico · CPU 95%'));
+  assert.ok(online.includes('95%'));
+  assert.equal(online.match(/<strong>75%<\/strong>/g)?.length,2,'RAM e disco usados em 75%');
+  const offline=run(`createDeviceCard({ip:'10.2.116.31',name:'PC-31',os:'Windows 11',online:false,agent_online:false,agent_version:'3.5.6',latency:null,hw:{cpu:95,ram_total:16,ram_free:4,disk_total:200,disk_free:50}})`);
+  assert.ok(offline.includes('v3.5.6'),'versão real do último contato permanece');
+  assert.ok(!offline.includes('95%'),'hardware antigo não vira métrica atual');
+  assert.ok(!offline.includes('Crítico'));
+  assert.ok(offline.includes('—'));
+});
+
+test('pop-up mostra versão e status reais no cabeçalho e aceita troca de abas', () => {
+  const {run,nodes}=loadPanel();
+  run(`state.devices=[{ip:'10.2.116.40',name:'PC-40',os:'Windows 11',online:true,agent_online:true,agent_version:'3.5.6',latency:15,capabilities:['restart']}];openModal('10.2.116.40');`);
+  assert.equal(nodes.get('modalVersionChip').textContent,'v3.5.6');
+  assert.equal(nodes.get('modalVersionChip').hidden,false);
+  assert.equal(nodes.get('modalStatusPill').textContent,'Online');
+  run(`state.devices[0].agent_version='';openModal('10.2.116.40',true);`);
+  assert.equal(nodes.get('modalVersionChip').hidden,true);
+  run("setModalTab('location');setModalTab('overview');setModalTab('inexistente');");
+});
+
 test('pop-up mostra dados históricos e orienta quando não há agente', () => {
   const {run,nodes} = loadPanel();
   run(`state.devices=[{ip:'10.2.116.33',name:'PC-01',os:'Windows 11',user:'EMPRESA\\\\ana',online:true,agent_online:false,agent_version:'3.2.0',latency:null,hw:{cpu:75}}];openModal('10.2.116.33');`);

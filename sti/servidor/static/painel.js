@@ -186,6 +186,9 @@ function init() {
       document.getElementById('btnShutdown').addEventListener('click', () => sendCommand('shutdown'));
       document.getElementById('btnChat').addEventListener('click', () => sendCommand('msg'));
       document.getElementById('btnCopyModalIp').addEventListener('click', copyModalIp);
+      document.querySelectorAll('[data-modal-tab]').forEach(button => {
+        button.addEventListener('click', () => setModalTab(button.dataset.modalTab));
+      });
       document.getElementById('btnDeviceHistory').addEventListener('click', loadDeviceHistory);
       document.getElementById('btnReconcileIdentity').addEventListener('click', reconcileIdentity);
       document.getElementById('organizationForm').addEventListener('submit', saveOrganization);
@@ -858,35 +861,79 @@ function renderLogs() {
         time: Number.isFinite(date.getTime()) ? date.toLocaleTimeString('pt-BR', {hour:'2-digit', minute:'2-digit'}) : '—'};
     }
 
+    function getDeviceMetrics(device) {
+      const hw = device.agent_online ? (device.hw || {}) : {};
+      const finite = value => value != null && value !== '' && Number.isFinite(Number(value));
+      const cpu = device.agent_online ? clampNumber(hw.cpu) : null;
+      const ramTotal = finite(hw.ram_total) ? Number(hw.ram_total) : null;
+      const ramFree = finite(hw.ram_free) ? Number(hw.ram_free) : null;
+      const ram = ramTotal && ramFree != null ? Math.round(Math.max(ramTotal - ramFree, 0) / ramTotal * 100) : null;
+      const diskTotal = finite(hw.disk_total) ? Number(hw.disk_total) : null;
+      const diskFree = finite(hw.disk_free) ? Number(hw.disk_free) : null;
+      const disk = diskTotal && diskFree != null ? Math.round(Math.max(diskTotal - diskFree, 0) / diskTotal * 100) : null;
+      const level = value => value == null ? 'missing' : value >= 90 ? 'crit' : value >= 75 ? 'warn' : 'ok';
+      return [
+        {key:'cpu', label:'CPU', icon:'cpu', value:cpu, level:level(cpu), detail:cpu == null ? 'Aguardando agente' : `Processador em ${cpu}%`},
+        {key:'ram', label:'RAM', icon:'memory', value:ram, level:level(ram), detail:ram == null ? 'Aguardando agente' : `${(ramTotal - ramFree).toFixed(1)} / ${ramTotal} GB em uso`},
+        {key:'disk', label:'Disco', icon:'disk', value:disk, level:level(disk), detail:disk == null ? 'Aguardando agente' : `${diskFree} GB livres de ${diskTotal} GB`}
+      ];
+    }
+
+    function getDeviceAlerts(device) {
+      const labels = getDeviceMetrics(device)
+        .filter(metric => metric.level === 'crit')
+        .map(metric => `${metric.label} ${metric.value}%`);
+      if (!labels.length) return null;
+      return {label: labels.length === 1 ? `Crítico · ${labels[0]}` : `Crítico · ${labels[0]} +${labels.length - 1}`, title: `Recurso acima de 90%: ${labels.join(' · ')}`};
+    }
+
+    function renderDeviceMetrics(device) {
+      return `<div class="dev-metrics" aria-label="Recursos informados pelo agente">${getDeviceMetrics(device).map(metric => {
+        const title = `${metric.label}: ${metric.detail}`;
+        return `<div class="dev-metric ${metric.level}" title="${escapeHtml(title)}">
+          <span class="dev-metric-label">${uiIcon(metric.icon)} ${escapeHtml(metric.label)}</span>
+          <strong>${metric.value == null ? '—' : `${metric.value}%`}</strong>
+          <span class="meter"><i class="meter-fill" style="width:${metric.value == null ? 0 : metric.value}%"></i></span>
+        </div>`;
+      }).join('')}</div>`;
+    }
+
     function createDeviceCard(device) {
       const os = getDevicePlatform(device);
       const status = getStatus(device);
       const identity = getDeviceIdentity(device);
       const statusPill = status.cls === 'warning' ? 'pill warn' : status.cls === 'offline' ? 'pill bad' : 'pill';
       const latencyCls = identity.latencyClass === 'good' ? 'good' : identity.latencyClass === 'warn' ? 'warn' : identity.latencyClass === 'offline' ? 'offline' : 'data-missing';
+      const alerts = getDeviceAlerts(device);
+      const version = device.agent_version ? `v${device.agent_version}` : device.agent_online ? 'Versão não informada' : 'Sem agente';
       return `
         <article class="dev ${status.cls}" data-ip="${escapeHtml(device.ip)}" data-reference="${escapeHtml(deviceKey(device))}" tabindex="0" role="button" aria-label="Gerenciar ${escapeHtml(identity.name)}">
-          <div class="dev-top">
+          <header class="dev-top">
             <div class="os ${os.cls}" title="${escapeHtml(os.name + ' · ' + os.label)}" aria-label="${escapeHtml(os.name)}">${os.icon}</div>
-            <div class="dev-id" style="min-width:0;">
+            <div class="dev-id">
               <b title="${escapeHtml(identity.name)}">${escapeHtml(identity.name)}</b>
-              <span>${escapeHtml(device.ip || 'IP não informado')}${device.address_active === false ? ' · último IP' : ''}</span>
+              <span class="dev-ip">${escapeHtml(device.ip || 'IP não informado')}${device.address_active === false ? ' · último IP' : ''}</span>
               <span class="identity-source">${escapeHtml(identity.sourceLabel)}</span>
             </div>
-            <span class="${statusPill}"><span class="dot"></span>${status.text}</span>
+            <span class="${statusPill}"><span class="dot"></span>${escapeHtml(status.text)}</span>
+          </header>
+          <div class="dev-tags">
+            <span class="dev-version" title="Versão do agente instalado">${uiIcon('shield')} ${escapeHtml(version)}</span>
+            ${alerts ? `<span class="dev-alert" title="${escapeHtml(alerts.title)}">${uiIcon('alert')} ${escapeHtml(alerts.label)}</span>` : ''}
           </div>
-          <div class="dev-meta"><span>${escapeHtml(os.name)} · ${escapeHtml(os.label)}</span><span>${escapeHtml(timeAgo(device.seconds_ago))}</span></div>
-          ${renderInternetIndicator(device)}
           <div class="device-platform-tag ${os.source}"><strong>${escapeHtml(os.name)}</strong><span>${escapeHtml(os.label)}</span></div>
           <div class="device-identity-tag">${uiIcon('shield')} ${device.device_id ? `Identidade permanente · ${escapeHtml(device.device_id.slice(0,8))}` : 'Cadastro por IP · confira se o endereço mudar'}</div>
+          <div class="dev-person" title="${escapeHtml(identity.user)}">${uiIcon('user')}<span>${escapeHtml(identity.user)}</span></div>
           <dl class="organization-summary">
             ${ORGANIZATION_FIELDS.map(field => `<div><dt>${ORGANIZATION_LABELS[field]}</dt><dd>${escapeHtml(device.organization?.[field] || 'Não informado')}</dd></div>`).join('')}
           </dl>
-          <div class="dev-foot">
+          ${renderDeviceMetrics(device)}
+          ${renderInternetIndicator(device)}
+          <footer class="dev-foot">
             <span class="device-seen">${escapeHtml(timeAgo(device.seconds_ago))}</span>
             <span class="lat ${latencyCls}" title="Latência: ${escapeHtml(identity.latency)}">${escapeHtml(identity.latency)}</span>
             <span class="device-open">${os.source === 'unknown' ? 'Identificar' : 'Detalhes'} ${uiIcon('arrow')}</span>
-          </div>
+          </footer>
         </article>
       `;
     }
@@ -1005,6 +1052,19 @@ function renderLogs() {
 
     function deviceKey(device) { return String(device.device_id || device.ip || ''); }
 
+    function setModalTab(tab) {
+      const selected = tab === 'location' ? 'location' : 'overview';
+      document.querySelectorAll('[data-modal-tab]').forEach(button => {
+        const active = button.dataset.modalTab === selected;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-selected', active ? 'true' : 'false');
+        button.tabIndex = active ? 0 : -1;
+      });
+      document.querySelectorAll('[data-modal-panel]').forEach(panel => {
+        panel.hidden = panel.dataset.modalPanel !== selected;
+      });
+    }
+
     function openModal(reference, refresh = false) {
       const device = state.devices.find(d => deviceKey(d) === String(reference));
       if (!device) {
@@ -1034,7 +1094,13 @@ function renderLogs() {
       document.getElementById('modalOs').className = `modal-os ${os.cls}`;
       document.getElementById('modalOs').title = `${os.name} · ${os.label}`;
       document.getElementById('modalName').textContent = identity.name;
-      document.getElementById('modalSub').textContent = `${device.ip || '--'} • ${identity.sourceLabel}`;
+      document.getElementById('modalSub').textContent = `${device.ip || '--'} • ${os.name} • ${identity.sourceLabel}`;
+      const statusPill = document.getElementById('modalStatusPill');
+      statusPill.textContent = status.text;
+      statusPill.className = `pill${status.cls === 'warning' ? ' warn' : status.cls === 'offline' ? ' bad' : ''}`;
+      const versionChip = document.getElementById('modalVersionChip');
+      versionChip.textContent = device.agent_version ? `v${device.agent_version}` : '';
+      versionChip.hidden = !device.agent_version;
       document.getElementById('modalDeviceField').textContent = identity.name;
       document.getElementById('modalIpField').textContent = `${device.ip || '--'}${device.address_active === false ? ' (último IP; sem vínculo atual)' : ''}`;
       document.getElementById('modalSystemField').textContent = identity.os;
@@ -1107,6 +1173,7 @@ function renderLogs() {
       document.getElementById('adminContent').inert = true;
       document.getElementById('adminSidebar').inert = true;
       if (!refresh) {
+        setModalTab('overview');
         const dialog = document.getElementById('machineDialog');
         dialog.focus();
         dialog.scrollTop = 0;
@@ -1114,8 +1181,11 @@ function renderLogs() {
     }
 
     function setUsage(valueId, barId, pct, text) {
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
       document.getElementById(valueId).textContent = text;
-      document.getElementById(barId).style.width = `${Math.max(0, Math.min(100, Number(pct) || 0))}%`;
+      const bar = document.getElementById(barId);
+      bar.style.width = `${clamped}%`;
+      bar.className = `bar-fill ${clamped >= 90 ? 'crit' : clamped >= 75 ? 'warn' : 'ok'}`;
     }
 
     async function loadDeviceHistory() {

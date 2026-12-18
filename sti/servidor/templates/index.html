@@ -452,12 +452,17 @@
     <div class="modal-top">
       <div class="modal-title-wrap">
         <div class="modal-os" id="modalOs"></div>
-        <div>
+        <div class="modal-heading">
+          <span class="modal-eyebrow">Equipamento monitorado</span>
           <h3 id="modalName">Nome da Máquina</h3>
           <div class="modal-sub" id="modalSub">IP • Sistema</div>
         </div>
       </div>
-      <button type="button" class="modal-close" id="modalClose" aria-label="Fechar detalhes"><svg class="ic"><use href="/static/icons/sti.svg#close"/></svg></button>
+      <div class="modal-top-actions">
+        <span class="pill" id="modalStatusPill">--</span>
+        <span class="modal-version" id="modalVersionChip" hidden></span>
+        <button type="button" class="modal-close" id="modalClose" aria-label="Fechar detalhes"><svg class="ic"><use href="/static/icons/sti.svg#close"/></svg></button>
+      </div>
     </div>
 
     <div class="device-connection-summary" aria-label="Resumo da conexão">
@@ -466,6 +471,12 @@
       <div><span><svg class="ic"><use href="/static/icons/sti.svg#pulse"/></svg> Latência</span><strong id="modalPingValue">--</strong></div>
       <div><span><svg class="ic"><use href="/static/icons/sti.svg#clock"/></svg> Última presença</span><strong id="modalSeenValue">--</strong></div>
     </div>
+    <div class="modal-tabs" role="tablist" aria-label="Seções do equipamento">
+      <button type="button" class="modal-tab active" id="modalTabOverview" data-modal-tab="overview" role="tab" aria-controls="modalPanelOverview" aria-selected="true">Visão geral</button>
+      <button type="button" class="modal-tab" id="modalTabLocation" data-modal-tab="location" role="tab" aria-controls="modalPanelLocation" aria-selected="false" tabindex="-1">Localização e histórico</button>
+    </div>
+
+    <div class="modal-panel" id="modalPanelOverview" data-modal-panel="overview" role="tabpanel" aria-labelledby="modalTabOverview">
     <p class="identification-notice" id="modalIdentificationNotice" role="status"></p>
 
     <div class="modal-grid">
@@ -485,15 +496,15 @@
         <div class="modal-stats">
           <div class="modal-stat">
             <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#cpu"/></svg> Processador</span><strong id="modalCpuValue">--</strong></div>
-            <div class="bar-track"><div class="bar-fill" id="modalCpuBar" style="width:0%;background:linear-gradient(90deg,var(--br-g),var(--accent))"></div></div>
+            <div class="bar-track"><div class="bar-fill ok" id="modalCpuBar" style="width:0%"></div></div>
           </div>
           <div class="modal-stat">
             <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#memory"/></svg> Memória RAM</span><strong id="modalRamValue">--</strong></div>
-            <div class="bar-track"><div class="bar-fill" id="modalRamBar" style="width:0%;background:linear-gradient(90deg,var(--br-b2),#7FA3FF)"></div></div>
+            <div class="bar-track"><div class="bar-fill ok" id="modalRamBar" style="width:0%"></div></div>
           </div>
           <div class="modal-stat">
             <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#disk"/></svg> Disco</span><strong id="modalDiskValue">--</strong></div>
-            <div class="bar-track"><div class="bar-fill" id="modalDiskBar" style="width:0%;background:linear-gradient(90deg,var(--ok),#7CF5BF)"></div></div>
+            <div class="bar-track"><div class="bar-fill ok" id="modalDiskBar" style="width:0%"></div></div>
           </div>
           <div class="modal-stat">
             <div class="modal-stat-head"><span><svg class="ic"><use href="/static/icons/sti.svg#clock"/></svg> Uptime</span><strong id="modalUptimeValue">--</strong></div>
@@ -510,9 +521,9 @@
       <div class="modal-info-row"><span>Endereços MAC</span><strong class="mono" id="modalMacField">--</strong></div>
       <div class="modal-info-row"><span>Último envio do agente</span><strong id="modalLastAgentField">--</strong></div>
       <div class="modal-info-row"><span>Agente</span><strong id="modalAgentField">--</strong></div>
-      <div class="modal-info-row"><span>Internet da máquina</span><strong id="modalInternetValue">Não verificado</strong></div>
-      <div class="modal-info-row"><span>Último teste de internet</span><strong id="modalInternetChecked">Nenhum teste recebido</strong></div>
-      <div class="modal-info-row"><span>Verificação de acesso</span><strong id="modalInternetDetail">Aguardando agente</strong></div>
+      <div class="modal-info-row wide"><span>Internet da máquina</span><strong id="modalInternetValue">Não verificado</strong></div>
+      <div class="modal-info-row wide"><span>Último teste de internet</span><strong id="modalInternetChecked">Nenhum teste recebido</strong></div>
+      <div class="modal-info-row wide"><span>Verificação de acesso</span><strong id="modalInternetDetail">Aguardando agente</strong></div>
       <div class="modal-info-row"><span>Impressoras</span><strong id="modalPrintersField">--</strong></div>
     </section>
 
@@ -523,12 +534,13 @@
       <select id="identityRecoveryTarget"><option value="">Selecione o cadastro anterior</option></select>
       <button type="button" class="tool-btn" id="btnReconcileIdentity">Recuperar cadastro anterior</button>
     </section>
+    </div>
 
+    <div class="modal-panel" id="modalPanelLocation" data-modal-panel="location" role="tabpanel" aria-labelledby="modalTabLocation" hidden>
     <section class="device-history-section" aria-label="Histórico do equipamento">
       <button type="button" class="tool-btn" id="btnDeviceHistory"><svg class="ic"><use href="/static/icons/sti.svg#history"/></svg> Consultar histórico deste equipamento</button>
       <div id="deviceIdentityHistory" aria-live="polite"></div>
     </section>
-
     <form id="organizationForm" class="organization-form">
       <fieldset id="organizationFieldset">
         <legend>Localização e responsável</legend>
@@ -552,6 +564,8 @@
         </div>
       </fieldset>
     </form>
+    </div>
+
     <p class="remote-actions-note">Ações disponíveis conforme a conexão e as permissões do agente.</p>
     <div class="modal-actions">
       <button type="button" class="modal-action restart" id="btnRestart"><svg class="ic"><use href="/static/icons/sti.svg#refresh"/></svg> Reiniciar</button>
