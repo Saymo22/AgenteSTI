@@ -156,7 +156,6 @@ function init() {
         });
       });
       document.addEventListener('keydown', handlePremiumKeys);
-      installCardSpotlight();
       document.addEventListener('pointerdown', event => {
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         const button = event.target.closest('.btn,.chip,.nav-i,.tool-btn,.copy-ip-btn');
@@ -181,6 +180,10 @@ function init() {
         if (state.kiosk && state.kioskFullscreen && !document.fullscreenElement) setKioskMode(false);
       });
       document.getElementById('modalClose').addEventListener('click', closeModal);
+      const modalFooterClose = document.getElementById('modalFooterClose');
+      if (modalFooterClose) modalFooterClose.addEventListener('click', closeModal);
+      const btnCopySummary = document.getElementById('btnCopySummary');
+      if (btnCopySummary) btnCopySummary.addEventListener('click', copyDeviceSummary);
       el.deviceModalOverlay.addEventListener('click', (e) => { if (e.target === el.deviceModalOverlay) closeModal(); });
       document.getElementById('btnRestart').addEventListener('click', () => sendCommand('restart'));
       document.getElementById('btnShutdown').addEventListener('click', () => sendCommand('shutdown'));
@@ -836,7 +839,7 @@ function renderLogs() {
       el.devicesGrid.innerHTML = groupDevices(devices, groupBy).map(group =>
         `${groupBy ? `<h3 class="device-group-heading">${escapeHtml(group.label)}<span>${group.devices.length} máquinas</span></h3>` : ''}${group.devices.map(createCard).join('')}`
       ).join('');
-      el.devicesGrid.querySelectorAll('.dev,.tvc').forEach(card => {
+      el.devicesGrid.querySelectorAll('.pc-card,.tvc').forEach(card => {
         card.addEventListener('click', () => openModal(card.dataset.reference));
         card.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openModal(card.dataset.reference); }
@@ -887,52 +890,59 @@ function renderLogs() {
       return {label: labels.length === 1 ? `Crítico · ${labels[0]}` : `Crítico · ${labels[0]} +${labels.length - 1}`, title: `Recurso acima de 90%: ${labels.join(' · ')}`};
     }
 
+    function hashHue(value) {
+      let hue = 0;
+      for (const char of String(value || '')) hue = (hue * 31 + char.charCodeAt(0)) % 360;
+      return hue;
+    }
+
     function renderDeviceMetrics(device) {
-      return `<div class="dev-metrics" aria-label="Recursos informados pelo agente">${getDeviceMetrics(device).map(metric => {
+      const metrics = getDeviceMetrics(device).map(metric => {
         const title = `${metric.label}: ${metric.detail}`;
-        return `<div class="dev-metric ${metric.level}" title="${escapeHtml(title)}">
-          <span class="dev-metric-label">${uiIcon(metric.icon)} ${escapeHtml(metric.label)}</span>
-          <strong>${metric.value == null ? '—' : `${metric.value}%`}</strong>
-          <span class="meter"><i class="meter-fill" style="width:${metric.value == null ? 0 : metric.value}%"></i></span>
+        const value = metric.value == null ? '—' : `${metric.value}%`;
+        const width = metric.value == null ? 0 : Math.max(0, Math.min(100, Number(metric.value) || 0));
+        return `<div class="metric metric-${metric.level}" data-metric="${metric.key}" title="${escapeHtml(title)}">
+          <span class="metric-label">${escapeHtml(metric.label)}</span>
+          <strong>${value}</strong>
+          <span class="metric-bar" aria-hidden="true"><i style="width:${width}%"></i></span>
         </div>`;
-      }).join('')}</div>`;
+      }).join('');
+      return `<div class="pc-metrics" aria-label="Recursos informados pelo agente">${metrics}</div>`;
     }
 
     function createDeviceCard(device) {
       const os = getDevicePlatform(device);
       const status = getStatus(device);
       const identity = getDeviceIdentity(device);
-      const statusPill = status.cls === 'warning' ? 'pill warn' : status.cls === 'offline' ? 'pill bad' : 'pill';
-      const latencyCls = identity.latencyClass === 'good' ? 'good' : identity.latencyClass === 'warn' ? 'warn' : identity.latencyClass === 'offline' ? 'offline' : 'data-missing';
       const alerts = getDeviceAlerts(device);
-      const version = device.agent_version ? `v${device.agent_version}` : device.agent_online ? 'Versão não informada' : 'Sem agente';
+      const dept = device.organization?.department || 'Não informado';
+      const room = device.organization?.room || 'Não informado';
+      const responsible = device.organization?.responsible || 'Não informado';
+      const latencyCls = identity.latencyClass === 'good' ? 'good' : identity.latencyClass === 'warn' ? 'warn' : identity.latencyClass === 'offline' ? 'offline' : 'missing';
+      const version = device.agent_version ? `v${device.agent_version}` : '';
+      const ipLabel = `${device.ip || 'IP não informado'}${device.address_active === false ? ' · último IP' : ''}`;
+      const platformTitle = `${os.name} · ${os.label} · ${identity.sourceLabel}`;
+      const locationTitle = `Setor: ${dept} · Sala: ${room} · Responsável: ${responsible}`;
       return `
-        <article class="dev ${status.cls}" data-ip="${escapeHtml(device.ip)}" data-reference="${escapeHtml(deviceKey(device))}" tabindex="0" role="button" aria-label="Gerenciar ${escapeHtml(identity.name)}">
-          <header class="dev-top">
-            <div class="os ${os.cls}" title="${escapeHtml(os.name + ' · ' + os.label)}" aria-label="${escapeHtml(os.name)}">${os.icon}</div>
-            <div class="dev-id">
-              <b title="${escapeHtml(identity.name)}">${escapeHtml(identity.name)}</b>
-              <span class="dev-ip">${escapeHtml(device.ip || 'IP não informado')}${device.address_active === false ? ' · último IP' : ''}</span>
-              <span class="identity-source">${escapeHtml(identity.sourceLabel)}</span>
-            </div>
-            <span class="${statusPill}"><span class="dot"></span>${escapeHtml(status.text)}</span>
-          </header>
-          <div class="dev-tags">
-            <span class="dev-version" title="Versão do agente instalado">${uiIcon('shield')} ${escapeHtml(version)}</span>
-            ${alerts ? `<span class="dev-alert" title="${escapeHtml(alerts.title)}">${uiIcon('alert')} ${escapeHtml(alerts.label)}</span>` : ''}
+        <article class="pc-card ${status.cls}${alerts ? ' has-crit' : ''}" data-status="${status.cls}" data-ip="${escapeHtml(device.ip)}" data-reference="${escapeHtml(deviceKey(device))}" tabindex="0" role="button" aria-haspopup="dialog" aria-label="Gerenciar ${escapeHtml(identity.name)}" style="--dept-hue:${hashHue(dept)}">
+          <div class="pc-top">
+            <span class="status-dot ${status.cls}" aria-hidden="true"></span>
+            <span class="device-icon ${os.cls}" title="${escapeHtml(platformTitle)}" aria-hidden="true">${os.icon}</span>
+            <span class="pc-host" title="${escapeHtml(identity.name)}">${escapeHtml(identity.name)}</span>
+            ${alerts ? `<span class="crit-badge" title="${escapeHtml(alerts.label)}" aria-label="Recurso crítico">!</span>` : ''}
+            ${version ? `<span class="pc-ver" title="Versão do agente">${escapeHtml(version)}</span>` : ''}
           </div>
-          <div class="device-platform-tag ${os.source}"><strong>${escapeHtml(os.name)}</strong><span>${escapeHtml(os.label)}</span></div>
-          <div class="device-identity-tag">${uiIcon('shield')} ${device.device_id ? `Identidade permanente · ${escapeHtml(device.device_id.slice(0,8))}` : 'Cadastro por IP · confira se o endereço mudar'}</div>
-          <div class="dev-person" title="${escapeHtml(identity.user)}">${uiIcon('user')}<span>${escapeHtml(identity.user)}</span></div>
-          <dl class="organization-summary">
-            ${ORGANIZATION_FIELDS.map(field => `<div><dt>${ORGANIZATION_LABELS[field]}</dt><dd>${escapeHtml(device.organization?.[field] || 'Não informado')}</dd></div>`).join('')}
-          </dl>
+          <div class="pc-meta">
+            <div class="row"><span class="label">IP</span><span class="value mono">${escapeHtml(ipLabel)}</span></div>
+            <div class="row"><span class="label">Usuário</span><span class="value" title="${escapeHtml(identity.user)}">${escapeHtml(identity.user)}</span></div>
+            <div class="row"><span class="label">Setor</span><span class="dept-tag" title="${escapeHtml(locationTitle)}">${escapeHtml(dept)}</span></div>
+            <div class="row"><span class="label">Internet</span><span class="value pc-net">${renderInternetIndicator(device)}</span></div>
+          </div>
           ${renderDeviceMetrics(device)}
-          ${renderInternetIndicator(device)}
-          <footer class="dev-foot">
-            <span class="device-seen">${escapeHtml(timeAgo(device.seconds_ago))}</span>
+          <footer class="pc-foot">
+            <span class="pc-seen"><b class="status-text ${status.cls}">${escapeHtml(status.text)}</b> · ${escapeHtml(timeAgo(device.seconds_ago))}</span>
             <span class="lat ${latencyCls}" title="Latência: ${escapeHtml(identity.latency)}">${escapeHtml(identity.latency)}</span>
-            <span class="device-open">${os.source === 'unknown' ? 'Identificar' : 'Detalhes'} ${uiIcon('arrow')}</span>
+            <span class="pc-more">Detalhes <svg class="ic" aria-hidden="true"><use href="/static/icons/sti.svg#arrow"></use></svg></span>
           </footer>
         </article>
       `;
@@ -940,8 +950,8 @@ function renderLogs() {
 
     function renderInternetIndicator(device) {
       const internet = getInternetInfo(device);
-      return `<div class="device-internet ${internet.status}" title="${escapeHtml(`${internet.detail} ${internet.checks}. Último teste: ${internet.checked}`)}">
-        ${uiIcon('globe')}<span>${escapeHtml(internet.label)}</span><small>${escapeHtml(internet.time)}</small></div>`;
+      return `<span class="device-internet ${internet.status}" title="${escapeHtml(`${internet.detail} ${internet.checks}. Último teste: ${internet.checked}`)}">
+        ${uiIcon('globe')}<span>${escapeHtml(internet.label)}</span><small>${escapeHtml(internet.time)}</small></span>`;
     }
 
     function timeAgo(seconds) {
@@ -981,6 +991,16 @@ function renderLogs() {
       if (!device.online) return { cls: 'offline', label: 'OFF', text: 'Offline' };
       if (Number(device.latency || 0) > 100) return { cls: 'warning', label: 'LAT', text: 'Alta latência' };
       return { cls: 'online', label: 'ON', text: 'Online' };
+    }
+
+    function getLatencyQuality(device, identity) {
+      if (!device.online) return { levels: 0, cls: '', label: 'Offline' };
+      if (identity.latencyClass === 'data-missing' || identity.latencyClass === 'offline') return { levels: 0, cls: '', label: 'Não medida' };
+      const latency = Number(device.latency);
+      const levels = latency < 15 ? 5 : latency < 30 ? 4 : latency < 60 ? 3 : latency < 100 ? 2 : 1;
+      const cls = levels >= 4 ? 'on' : levels >= 2 ? 'warn' : 'crit';
+      const label = latency < 15 ? 'Excelente' : latency < 30 ? 'Boa' : latency < 60 ? 'Regular' : latency < 100 ? 'Instável' : 'Ruim';
+      return { levels, cls, label };
     }
 
     function renderSegments() {
@@ -1053,7 +1073,7 @@ function renderLogs() {
     function deviceKey(device) { return String(device.device_id || device.ip || ''); }
 
     function setModalTab(tab) {
-      const selected = tab === 'location' ? 'location' : 'overview';
+      const selected = ['overview', 'network', 'agent', 'location'].includes(tab) ? tab : 'overview';
       document.querySelectorAll('[data-modal-tab]').forEach(button => {
         const active = button.dataset.modalTab === selected;
         button.classList.toggle('active', active);
@@ -1063,6 +1083,11 @@ function renderLogs() {
       document.querySelectorAll('[data-modal-panel]').forEach(panel => {
         panel.hidden = panel.dataset.modalPanel !== selected;
       });
+    }
+
+    function setModalText(id, value) {
+      const node = document.getElementById(id);
+      if (node) node.textContent = value;
     }
 
     function openModal(reference, refresh = false) {
@@ -1089,15 +1114,25 @@ function renderLogs() {
       const status = getStatus(device);
       const hw = device.agent_online ? (device.hw || {}) : {};
       const identity = getDeviceIdentity(device);
+      const alerts = getDeviceAlerts(device);
+      const internet = getInternetInfo(device);
+      const dept = device.organization?.department || 'Setor não informado';
+      const room = device.organization?.room || 'Não informado';
+      const responsible = device.organization?.responsible || 'Não informado';
+      const latencyCls = identity.latencyClass === 'good' ? 'good' : identity.latencyClass === 'warn' ? 'warn' : identity.latencyClass === 'offline' ? 'offline' : 'missing';
+      const internetTone = {available: 'ok', limited: 'warn', unavailable: 'crit', unknown: 'mut'}[internet.status] || 'mut';
+      const agentMode = device.agent_mode === 'service' ? 'Serviço do Windows' : device.agent_mode === 'user' ? 'Sessão do usuário' : 'Não informado';
 
       document.getElementById('modalOs').innerHTML = os.icon;
-      document.getElementById('modalOs').className = `modal-os ${os.cls}`;
-      document.getElementById('modalOs').title = `${os.name} · ${os.label}`;
+      document.getElementById('modalOs').className = `modal-head-icon ${os.cls}`;
+      document.getElementById('modalOs').title = `${os.name} · ${os.label} · ${identity.sourceLabel}`;
+      const statusDot = document.getElementById('modalStatusDot');
+      if (statusDot) statusDot.className = `status-dot ${status.cls}`;
       document.getElementById('modalName').textContent = identity.name;
-      document.getElementById('modalSub').textContent = `${device.ip || '--'} • ${os.name} • ${identity.sourceLabel}`;
+      document.getElementById('modalSub').innerHTML = `${escapeHtml(identity.user)} <span class="sep">·</span> ${escapeHtml(dept)}${alerts ? ` <span class="chip crit" title="${escapeHtml(alerts.title)}">Recurso crítico</span>` : ''}`;
       const statusPill = document.getElementById('modalStatusPill');
       statusPill.textContent = status.text;
-      statusPill.className = `pill${status.cls === 'warning' ? ' warn' : status.cls === 'offline' ? ' bad' : ''}`;
+      statusPill.className = `badge ${status.cls}`;
       const versionChip = document.getElementById('modalVersionChip');
       versionChip.textContent = device.agent_version ? `v${device.agent_version}` : '';
       versionChip.hidden = !device.agent_version;
@@ -1106,20 +1141,31 @@ function renderLogs() {
       document.getElementById('modalSystemField').textContent = identity.os;
       document.getElementById('modalSystemField').title = os.label;
       document.getElementById('modalUserField').textContent = identity.user;
+      setModalText('modalDepartmentField', dept);
+      const departmentField = document.getElementById('modalDepartmentField');
+      if (departmentField) departmentField.title = `Sala: ${room} · Responsável: ${responsible}`;
       document.getElementById('modalStatusField').textContent = status.text;
       document.getElementById('modalLatencyField').textContent = identity.latency;
-      document.getElementById('modalNetworkValue').textContent = status.text;
-      document.getElementById('modalNetworkValue').className = status.cls;
-      document.getElementById('modalAgentValue').textContent = identity.agent;
-      const internet = getInternetInfo(device);
+      document.getElementById('modalLatencyField').className = `net-value ${latencyCls}`;
+      const networkValue = document.getElementById('modalNetworkValue');
+      networkValue.textContent = status.text;
+      networkValue.className = `net-value ${status.cls}`;
+      const agentValue = document.getElementById('modalAgentValue');
+      agentValue.textContent = identity.agent;
+      agentValue.className = identity.agent === 'Conectado' ? 'value-ok' : device.agent_online ? 'value-warn' : 'value-bad';
       document.getElementById('modalInternetValue').textContent = internet.label;
-      document.getElementById('modalInternetValue').className = `internet-status ${internet.status}`;
+      document.getElementById('modalInternetValue').className = `chip ${internetTone}`;
       document.getElementById('modalInternetChecked').textContent = internet.checked;
       document.getElementById('modalInternetDetail').textContent = `${internet.detail} ${internet.checks}.`;
-      document.getElementById('modalPingValue').textContent = identity.latency;
+      setModalText('modalPingValue', identity.latency);
       document.getElementById('modalSeenValue').textContent = timeAgo(device.seconds_ago);
-      document.getElementById('modalIdentificationNotice').textContent = identity.notice;
-      document.getElementById('modalIdentificationNotice').className = `identification-notice ${device.agent_online ? 'connected' : 'pending'}`;
+      const notice = document.getElementById('modalIdentificationNotice');
+      notice.textContent = identity.notice;
+      notice.className = `alert identification-notice ${device.agent_online ? 'connected' : 'pending'}`;
+      const quality = getLatencyQuality(device, identity);
+      const qualityBar = document.getElementById('modalLatencyQuality');
+      if (qualityBar) qualityBar.innerHTML = Array.from({length: 5}, (_, index) => `<span class="${index < quality.levels ? quality.cls : ''}"></span>`).join('');
+      setModalText('modalLatencyQualityLabel', quality.label);
       const agentDate = new Date(device.last_agent_seen);
       document.getElementById('modalLastAgentField').textContent = device.last_agent_seen && !Number.isNaN(agentDate.getTime()) ? agentDate.toLocaleString('pt-BR') : 'Nenhum envio registrado';
       document.getElementById('modalDeviceIdField').textContent = device.device_id || 'Identificação por IP; atualize o agente';
@@ -1127,6 +1173,9 @@ function renderLogs() {
       document.getElementById('modalSerialField').textContent = device.serial_number || 'Não disponível';
       document.getElementById('modalMacField').textContent = (device.mac_addresses || []).join(' • ') || 'Não informado';
       document.getElementById('modalModelField').textContent = [device.manufacturer, device.model].filter(Boolean).join(' · ') || 'Não disponível';
+      setModalText('modalAgentSystemField', identity.os);
+      setModalText('modalAgentVersionField', device.agent_version ? `v${device.agent_version}` : 'Versão não informada');
+      setModalText('modalAgentModeField', agentMode);
       document.getElementById('btnDeviceHistory').disabled = !device.device_id;
       if (!refresh) document.getElementById('deviceIdentityHistory').innerHTML = '';
       const recovery = device.agent_online ? device.recovery_candidates || [] : [];
@@ -1185,7 +1234,7 @@ function renderLogs() {
       document.getElementById(valueId).textContent = text;
       const bar = document.getElementById(barId);
       bar.style.width = `${clamped}%`;
-      bar.className = `bar-fill ${clamped >= 90 ? 'crit' : clamped >= 75 ? 'warn' : 'ok'}`;
+      bar.className = clamped >= 90 ? 'crit' : clamped >= 75 ? 'warn' : 'ok';
     }
 
     async function loadDeviceHistory() {
@@ -1229,6 +1278,68 @@ function renderLogs() {
         loadEvents();
       } catch (error) { showToast(error.message); }
       finally { button.disabled = false; }
+    }
+
+    function buildDeviceSummary(device) {
+      const identity = getDeviceIdentity(device);
+      const status = getStatus(device);
+      const internet = getInternetInfo(device);
+      const hw = device.agent_online ? (device.hw || {}) : {};
+      const org = device.organization || {};
+      const metrics = getDeviceMetrics(device)
+        .map(metric => `${metric.label}: ${metric.value == null ? 'não informado' : `${metric.value}%`}`)
+        .join(' | ');
+      const agentDate = new Date(device.last_agent_seen);
+      const lastAgent = device.last_agent_seen && !Number.isNaN(agentDate.getTime()) ? agentDate.toLocaleString('pt-BR') : 'Nenhum envio registrado';
+      return [
+        '=== FICHA DA MÁQUINA ===',
+        `Dispositivo: ${identity.name}`,
+        `IP: ${device.ip || 'não informado'}${device.address_active === false ? ' (último IP; sem vínculo atual)' : ''}`,
+        `Sistema: ${identity.os}`,
+        `Usuário: ${identity.user}`,
+        `Setor: ${org.department || 'Não informado'}`,
+        `Sala: ${org.room || 'Não informado'}`,
+        `Responsável: ${org.responsible || 'Não informado'}`,
+        `Status: ${status.text}`,
+        `Latência: ${identity.latency}`,
+        `Agente: ${identity.agent}${device.agent_version ? ` · v${device.agent_version}` : ''}`,
+        `Último envio do agente: ${lastAgent}`,
+        `ID permanente: ${device.device_id || 'não disponível'}`,
+        `UUID da instalação: ${device.agent_id || 'não informado'}`,
+        `Fabricante e modelo: ${[device.manufacturer, device.model].filter(Boolean).join(' · ') || 'não disponível'}`,
+        `Número de série: ${device.serial_number || 'não disponível'}`,
+        `Endereços MAC: ${(device.mac_addresses || []).join(', ') || 'não informado'}`,
+        `Impressoras: ${device.agent_online ? (Array.isArray(hw.printers) && hw.printers.length ? hw.printers.join(', ') : 'Nenhuma informada') : 'Aguardando agente'}`,
+        `Recursos: ${metrics}`,
+        `Uptime: ${formatUptime(hw.uptime)}`,
+        `Internet: ${internet.label} — ${internet.detail}`,
+        `Último teste de internet: ${internet.checked}`
+      ].join('\n');
+    }
+
+    async function copyDeviceSummary() {
+      const device = state.currentDevice;
+      if (!device) return;
+      const summary = buildDeviceSummary(device);
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(summary);
+        } else {
+          const temp = document.createElement('textarea');
+          temp.value = summary;
+          temp.style.position = 'fixed';
+          temp.style.opacity = '0';
+          document.body.appendChild(temp);
+          temp.select();
+          const success = document.execCommand('copy');
+          temp.remove();
+          if (!success) throw new Error('Cópia indisponível');
+        }
+        showToast('Ficha do equipamento copiada!');
+      } catch (error) {
+        console.error('Erro ao copiar ficha:', error);
+        showToast('Não foi possível copiar a ficha.');
+      }
     }
 
     async function copyModalIp() {
@@ -2066,23 +2177,6 @@ function initNotifications() {
       const badge = document.getElementById('syncStatus');
       badge.classList.toggle('disconnected', !connected);
       badge.textContent = connected ? 'Atualizado às ' + new Date().toLocaleTimeString('pt-BR', {hour:'2-digit',minute:'2-digit'}) : 'Sem atualização';
-    }
-    function installCardSpotlight() {
-      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !window.matchMedia('(pointer: fine)').matches) return;
-      let scheduled = false, lastEvent;
-      el.devicesGrid.addEventListener('pointermove', event => {
-        lastEvent = event;
-        if (scheduled) return;
-        scheduled = true;
-        requestAnimationFrame(() => {
-          scheduled = false;
-          const card = lastEvent.target.closest('.dev');
-          if (!card || !card.isConnected) return;
-          const bounds = card.getBoundingClientRect();
-          card.style.setProperty('--mx', `${lastEvent.clientX - bounds.left}px`);
-          card.style.setProperty('--my', `${lastEvent.clientY - bounds.top}px`);
-        });
-      });
     }
     function handlePremiumKeys(event) {
       if (el.deviceModalOverlay.classList.contains('active')) {
