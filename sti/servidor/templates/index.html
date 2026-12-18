@@ -136,18 +136,117 @@
 <main class="content" id="adminContent">
   <p class="note" id="identityConflictBanner" role="status" hidden></p>
 
-  <div class="tvbar">
-    <div class="live"><span class="dot"></span>STI · Monitoramento</div>
-    <div class="tv-health-slot" id="tvHealthSlot"></div>
-    <div class="tel">
-      <span><b id="tvPct">0%</b>disponível</span>
-      <span><b id="tvOnlineCount">0</b>online</span>
-      <span><b id="tvOfflineCount">0</b>offline</span>
-      <span><b id="tvLatencyCount">0</b>atenção</span>
+  <!-- ===================== MODO TV ===================== -->
+  <section class="tv-shell" id="tvShell" aria-label="Modo TV">
+    <svg class="tv-flag-defs" width="0" height="0" aria-hidden="true" focusable="false">
+      <symbol id="tv-flag-br" viewBox="0 0 840 600">
+        <rect width="840" height="600" fill="#009C3B"/>
+        <path d="M420 52 790 300 420 548 50 300Z" fill="#FFDF00"/>
+        <circle cx="420" cy="300" r="150" fill="#002776"/>
+        <path d="M281 254c46 60 232 60 278 0l-16 46c-62 52-184 52-246 0z" fill="#fff"/>
+        <g fill="#fff">
+          <circle cx="420" cy="186" r="9"/>
+          <circle cx="352" cy="208" r="6"/>
+          <circle cx="490" cy="210" r="6"/>
+          <circle cx="392" cy="244" r="4"/>
+          <circle cx="452" cy="246" r="4"/>
+          <circle cx="300" cy="240" r="4"/>
+          <circle cx="540" cy="242" r="4"/>
+          <circle cx="420" cy="404" r="8"/>
+          <circle cx="366" cy="368" r="5"/>
+          <circle cx="474" cy="374" r="5"/>
+          <circle cx="322" cy="352" r="4"/>
+          <circle cx="520" cy="350" r="4"/>
+        </g>
+      </symbol>
+    </svg>
+
+    <div class="tv-bg-flag" aria-hidden="true">
+      <svg viewBox="0 0 840 600" preserveAspectRatio="xMidYMid meet"><use href="#tv-flag-br"/></svg>
     </div>
-    <time id="tvLiveTime">--:--:--</time><span id="tvLiveDate" class="sr"></span>
-    <button type="button" class="btn" id="exitTv"><svg class="ic"><use href="/static/icons/sti.svg#close"/></svg>Sair do modo TV</button>
-  </div>
+    <div class="tv-bg-grid" aria-hidden="true"></div>
+
+    <header class="tv-topbar">
+      <div class="tv-brand">
+        <span class="tv-flag" aria-hidden="true">
+          <svg viewBox="0 0 840 600" preserveAspectRatio="xMidYMid slice"><use href="#tv-flag-br"/></svg>
+        </span>
+        <div>
+          <h1>Centro de Monitoramento <span>STI</span></h1>
+          <p>Painel de máquinas · Modo TV</p>
+        </div>
+      </div>
+
+      <div class="tv-stats" aria-label="Resumo do parque">
+        <div class="tv-stat"><span class="tv-stat-dot total" aria-hidden="true"></span><b id="statTotal">0</b><span>Total</span></div>
+        <div class="tv-stat"><span class="tv-stat-dot online" aria-hidden="true"></span><b id="statOnline">0</b><span>Online</span></div>
+        <div class="tv-stat"><span class="tv-stat-dot warning" aria-hidden="true"></span><b id="statWarning">0</b><span>Atenção</span></div>
+        <div class="tv-stat"><span class="tv-stat-dot offline" aria-hidden="true"></span><b id="statOffline">0</b><span>Offline</span></div>
+      </div>
+
+      <div class="tv-topbar-right">
+        <div class="tv-health" title="Saúde geral da rede">
+          <svg class="tv-health-ring" viewBox="0 0 36 36" aria-hidden="true">
+            <circle class="bg" cx="18" cy="18" r="15"/>
+            <circle class="fg" id="healthRingFg" cx="18" cy="18" r="15" stroke-dasharray="94.247" stroke-dashoffset="94.247"/>
+          </svg>
+          <div class="tv-health-text"><b id="healthValue">0%</b><span>Rede</span></div>
+        </div>
+
+        <div class="tv-controls">
+          <button type="button" class="tv-icon-btn" id="fsBtn" aria-label="Tela cheia" aria-pressed="false" title="Tela cheia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>
+            </svg>
+          </button>
+          <button type="button" class="tv-icon-btn tv-exit" id="exitTv" title="Sair do modo TV (Esc)">
+            <svg class="ic" aria-hidden="true"><use href="/static/icons/sti.svg#close"/></svg><span>Sair</span>
+          </button>
+        </div>
+
+        <div class="tv-clock">
+          <time id="tvLiveTime">--:--:--</time>
+          <span id="tvLiveDate">carregando…</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="tv-toolbar">
+      <div class="tv-filters" role="group" aria-label="Filtrar por status">
+        <button type="button" class="tv-filter active" data-tv-filter="all" aria-pressed="true">Todas</button>
+        <button type="button" class="tv-filter" data-tv-filter="online" aria-pressed="false"><i class="dot"></i>Online</button>
+        <button type="button" class="tv-filter" data-tv-filter="warning" aria-pressed="false"><i class="dot warn"></i>Atenção</button>
+        <button type="button" class="tv-filter" data-tv-filter="offline" aria-pressed="false"><i class="dot bad"></i>Offline</button>
+      </div>
+
+      <label class="tv-sort" title="Ordenar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6h18M6 12h12M10 18h4"/>
+        </svg>
+        <select id="tvSortSelect" aria-label="Ordenar lista">
+          <option value="status">Status (prioridade)</option>
+          <option value="hostname">Nome (A–Z)</option>
+          <option value="cpu">CPU (maior)</option>
+          <option value="ram">RAM (maior)</option>
+          <option value="disk">Disco (maior)</option>
+          <option value="dept">Setor</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="tv-grid-slot" id="tvGridSlot"></div>
+
+    <div class="tv-empty" id="tvEmpty" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2.5" y="4" width="19" height="13" rx="2"/>
+        <path d="M8 21h8M12 17v4"/>
+      </svg>
+      <p>Nenhuma máquina encontrada</p>
+      <span>Ajuste o filtro de status.</span>
+    </div>
+
+    <div class="tv-health-slot" id="tvHealthSlot" hidden></div>
+  </section>
 
   <!-- ===================== VISÃO GERAL ===================== -->
   <section class="view on" id="view-overview" aria-label="Painel de Visão Geral">

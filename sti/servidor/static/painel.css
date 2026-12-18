@@ -354,42 +354,8 @@ button{cursor:pointer;background:none;border:0}
 .rfoot .stk{flex:1}
 .rfoot small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 
-/* tv */
-.tvbar,.tvstack{display:none}
-body.kiosk .side,body.kiosk .top,body.kiosk .vhead,body.kiosk .kpis,body.kiosk .health,body.kiosk .stripe,body.kiosk .filters,body.kiosk .dev-head,body.kiosk .toasts{display:none}
-body.kiosk .app{grid-template-columns:1fr}
-body.kiosk .main{height:100vh}
-body.kiosk .content{padding:16px 22px 20px;max-width:none;flex:1;min-height:0;gap:14px;overflow:hidden}
-body.kiosk #view-overview.on{flex:1;min-height:0;gap:0;animation:none}
-body.kiosk #slot-overview{flex:1;min-height:0;display:flex}
-body.kiosk #devPanel{flex:1;display:flex;min-height:0;background:none;border:0;padding:0}
-body.kiosk .grid{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));grid-auto-rows:66px;gap:8px;min-height:0;overflow-y:auto;align-content:start;padding-right:4px;scrollbar-width:thin}
-body.kiosk .tvbar{display:flex;align-items:center;gap:28px;flex:none}
-body.kiosk .tvbar .live{display:flex;align-items:center;gap:12px;font-family:var(--d);font-size:26px;font-weight:700}
-body.kiosk .tvbar .tel{display:flex;gap:30px;margin-left:auto;font-size:18px;color:var(--muted);align-items:baseline}
-body.kiosk .tvbar .tel b{font-family:var(--d);font-size:36px;color:var(--text);margin-right:8px}
-body.kiosk .tvbar time{font-family:var(--d);font-size:38px;font-weight:600;font-variant-numeric:tabular-nums}
-.tvc{--sc:var(--ok);position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7em;padding:.7em .8em .7em 1em;border-radius:.9em;text-align:left;background:var(--surface);border:1px solid var(--line);min-width:0;overflow:hidden;transition:transform .2s;color:inherit}
-.tvc:hover{transform:translateY(-2px)}
-.tvc::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:.25em;border-radius:0 .2em .2em 0;background:var(--sc)}
-.tvc .os{width:2.2em;height:2.2em;border-radius:.65em}
-.tvc .os .ic{width:1.25em;height:1.25em}
-.tvc .tvm{min-width:0;display:flex;flex-direction:column;line-height:1.25}
-.tvc b{font-family:var(--d);font-size:1.12em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tvc .tl2{font-size:.74em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tvc .val{font-family:var(--d);font-weight:700;font-size:1.1em;color:var(--sc);text-align:right;line-height:1.1}
-.tvc .val small{font-size:.5em;color:var(--muted);margin-left:.2em;font-weight:500}
-body.kiosk .tvc .val{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
-body.kiosk .tvc .val small{margin-left:0;font-size:.52em;white-space:nowrap}
-.tvc .tvnet{display:block;font-style:normal;color:var(--bad)}
-.tvc .tvnet .ic{width:.8em;height:.8em}
-.tvc.attention{border-color:color-mix(in srgb,var(--warn) 55%,transparent);--sc:var(--warn)}
-.tvc.offline{--sc:var(--bad);background:color-mix(in srgb,var(--bad) 16%,var(--surface));border-color:var(--bad);animation:tvp 1.8s infinite}
-@keyframes tvp{50%{box-shadow:0 0 0 .35em color-mix(in srgb,var(--bad) 22%,transparent)}}
-body.kiosk .tvstack{display:flex;position:fixed;right:26px;bottom:26px;z-index:80;flex-direction:column;gap:10px;width:min(430px,92vw)}
-.tvn{padding:16px 18px;border-radius:18px;background:var(--surface);border:1px solid var(--bad);box-shadow:0 0 0 1px var(--bad),var(--shadow);animation:tin .4s both}
-.tvn.ok{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok),var(--shadow)}
-.tvn b{font-family:var(--d);font-size:20px;display:block}
+/* modo TV */
+body.kiosk .side,body.kiosk .top,body.kiosk .vhead,body.kiosk .kpis,body.kiosk .stripe,body.kiosk .toasts{display:none}
 
 @media (max-width:1180px){.hero,.hist{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.segs{grid-template-columns:repeat(2,minmax(0,1fr))}.health{grid-template-columns:auto minmax(0,1fr);gap:24px 28px;padding:24px;align-items:center}.health .chead,.health>.hcol:last-child{grid-column:1/-1}.ringx{margin:0 auto}}
 @media (max-width:900px){
@@ -866,17 +832,9 @@ body.modal-open{overflow:hidden}
 .sti-live-meta{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .ringx-ticks{pointer-events:none}
 
-/* modo TV: barra compacta e painel de saúde realocado */
+/* modo TV: painel de saúde realocado (oculto no layout do protótipo) */
 body.kiosk .hero,body.kiosk .segs,body.kiosk .ports,body.kiosk .maps,body.kiosk #mapPorts{display:none}
 body.kiosk #view-seg .vhead,body.kiosk #view-rooms .vhead,body.kiosk #view-mapping .vhead,body.kiosk #view-updates .vhead,body.kiosk #view-history .vhead{display:none}
-body.kiosk .tv-health-slot{display:block;flex:none}
-body.kiosk .tvbar .health{display:flex;align-items:center;padding:0;border:0;background:none;box-shadow:none;animation:none;overflow:visible}
-body.kiosk .tvbar .health::before{display:none}
-body.kiosk .tvbar .health .chead,body.kiosk .tvbar .health .hmid,body.kiosk .tvbar .health .hcol:last-child,body.kiosk .tvbar .health .hc-body{display:none}
-body.kiosk .tvbar .ringx{width:74px;height:74px}
-body.kiosk .tvbar .ringx .t b{font-size:20px}
-body.kiosk .tvbar .ringx .t span,body.kiosk .tvbar .ringx .t em{display:none}
-body.kiosk .tvbar .tv-health-slot .health{display:flex}
 @media(max-width:650px){.modal-overlay{padding:10px}.modal-actions{grid-template-columns:1fr}.device-connection-summary{grid-template-columns:repeat(2,1fr)}}
 
 /* Responsividade consolidada: precisa vir depois de todas as regras base
@@ -913,24 +871,6 @@ body.kiosk .tvbar .tv-health-slot .health{display:flex}
   .hstats b{font-size:18px}
   .rooms{grid-template-columns:1fr}
   .health{grid-template-columns:1fr;gap:22px}
-}
-
-/* Barra do modo TV em telas menores: esconde o relógio e o rótulo do botão
-   para manter disponibilidade, totais e saída sempre visíveis. */
-@media (max-width:1180px){
-  body.kiosk .tvbar{gap:14px}
-  body.kiosk .tvbar .live{font-size:19px;gap:8px}
-  body.kiosk .tvbar .tel{gap:14px;font-size:14px}
-  body.kiosk .tvbar .tel b{font-size:24px;margin-right:4px}
-  body.kiosk .tvbar time{display:none}
-  body.kiosk #exitTv{font-size:0;gap:0;padding:0 12px}
-  body.kiosk #exitTv .ic{width:20px;height:20px}
-}
-@media (max-width:760px){
-  body.kiosk .tvbar .live{font-size:15px}
-  body.kiosk .tvbar .tel{font-size:12px;gap:10px}
-  body.kiosk .tvbar .tel b{font-size:20px}
-  body.kiosk .tvbar .ringx{width:56px;height:56px}
 }
 
 /* ==========================================================================
@@ -1731,4 +1671,246 @@ body:not(.kiosk) #devicesGrid{
   .card.health-compact{flex-direction:column;align-items:flex-start;gap:14px}
   .health-compact .hc-body{width:100%}
   .health-compact .hc-stats{grid-template-columns:1fr;gap:10px}
+}
+
+/* ==========================================================================
+   Modo TV — protótipo "Centro de Monitoramento STI"
+   Topbar, resumo, anel de saúde, tela cheia, relógio, filtros e grid.
+   ========================================================================== */
+.tv-shell{display:none}
+
+body.kiosk{
+  background:
+    radial-gradient(1100px 700px at 8% 0%, color-mix(in srgb, var(--ok) 16%, transparent), transparent 60%),
+    radial-gradient(1000px 700px at 95% 100%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 62%),
+    linear-gradient(160deg, var(--bg) 0%, var(--bg-2) 55%, var(--bg) 100%);
+  background-attachment:fixed;
+  overflow:hidden;
+}
+body.kiosk .app{display:block;width:100vw;min-height:100vh}
+body.kiosk .main{padding-left:0!important;height:100vh;min-height:0;display:block}
+body.kiosk .content{padding:0!important;max-width:none!important;width:100%;height:100vh;min-height:0;display:block;overflow:hidden}
+body.kiosk .view{display:none!important}
+body.kiosk .side,body.kiosk .top,body.kiosk .scan-pill,body.kiosk .drawer{display:none!important}
+body.kiosk .tv-shell{
+  display:flex;flex-direction:column;
+  width:100%;height:100vh;min-height:0;
+  position:relative;z-index:1;color:var(--text);
+  font-family:var(--b);
+}
+body.kiosk .tv-flag-defs{position:absolute;width:0;height:0;overflow:hidden}
+
+/* cenário: bandeira e grade sutis como no protótipo */
+body.kiosk .tv-bg-flag{
+  position:fixed;top:50%;left:50%;width:min(1600px,150vw);
+  transform:translate(-50%,-50%) rotate(-9deg);
+  opacity:.05;filter:blur(2px) saturate(140%);pointer-events:none;z-index:0;
+  -webkit-mask-image:radial-gradient(closest-side,#000 42%,transparent 82%);
+  mask-image:radial-gradient(closest-side,#000 42%,transparent 82%);
+}
+body.kiosk .tv-bg-flag svg{display:block;width:100%;height:auto}
+body.kiosk .tv-bg-grid{
+  position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:
+    linear-gradient(color-mix(in srgb,var(--accent-t) 8%,transparent) 1px,transparent 1px),
+    linear-gradient(90deg,color-mix(in srgb,var(--accent-t) 8%,transparent) 1px,transparent 1px);
+  background-size:64px 64px;
+  -webkit-mask-image:radial-gradient(ellipse at center,#000 12%,transparent 78%);
+  mask-image:radial-gradient(ellipse at center,#000 12%,transparent 78%);
+}
+:root[data-theme=light] body.kiosk .tv-bg-flag{opacity:.035}
+:root[data-theme=light] body.kiosk .tv-bg-grid{
+  background-image:
+    linear-gradient(color-mix(in srgb,var(--accent-t) 10%,transparent) 1px,transparent 1px),
+    linear-gradient(90deg,color-mix(in srgb,var(--accent-t) 10%,transparent) 1px,transparent 1px);
+}
+
+/* topbar */
+body.kiosk .tv-topbar{
+  position:sticky;top:0;z-index:30;
+  display:flex;align-items:center;flex-wrap:wrap;gap:.8rem 1.4rem;
+  padding:.9rem clamp(1rem,2.5vw,2.5rem);
+  background:color-mix(in srgb,var(--bg) 80%,transparent);
+  backdrop-filter:blur(18px) saturate(150%);
+  -webkit-backdrop-filter:blur(18px) saturate(150%);
+  border-bottom:1px solid var(--line);
+  flex:none;
+}
+body.kiosk .tv-brand{display:flex;align-items:center;gap:.85rem;min-width:0}
+body.kiosk .tv-flag{
+  flex:none;width:2.7rem;height:2.7rem;border-radius:.85rem;overflow:hidden;background:#00112b;
+  box-shadow:0 10px 22px -10px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.14) inset,0 0 20px -6px color-mix(in srgb,var(--accent) 45%,transparent);
+}
+body.kiosk .tv-flag svg{display:block;width:100%;height:100%}
+body.kiosk .tv-brand h1{
+  margin:0;font-family:var(--d);font-size:1.08rem;font-weight:800;letter-spacing:-.01em;
+  white-space:nowrap;line-height:1.15;
+}
+body.kiosk .tv-brand h1 span{
+  background:linear-gradient(120deg,var(--accent),#7cf29b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+body.kiosk .tv-brand p{
+  margin:.1rem 0 0;font-size:.64rem;font-weight:700;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--faint);
+}
+
+body.kiosk .tv-stats{display:flex;flex-wrap:wrap;gap:.5rem}
+body.kiosk .tv-stat{
+  display:flex;align-items:center;gap:.45rem;padding:.42rem .78rem;border-radius:.8rem;
+  background:color-mix(in srgb,var(--surface) 65%,transparent);border:1px solid var(--line);
+}
+body.kiosk .tv-stat-dot{width:.5rem;height:.5rem;border-radius:50%;flex:none}
+body.kiosk .tv-stat-dot.total{background:var(--accent)}
+body.kiosk .tv-stat-dot.online{background:var(--ok)}
+body.kiosk .tv-stat-dot.warning{background:var(--warn)}
+body.kiosk .tv-stat-dot.offline{background:var(--bad)}
+body.kiosk .tv-stat b{
+  font-family:var(--d);font-size:1.05rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;
+}
+body.kiosk .tv-stat span:last-child{
+  font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);
+}
+
+body.kiosk .tv-topbar-right{display:flex;align-items:center;gap:1rem;margin-left:auto}
+body.kiosk .tv-health{
+  display:flex;align-items:center;gap:.6rem;
+  background:color-mix(in srgb,var(--surface) 65%,transparent);
+  padding:.35rem .8rem .35rem .5rem;border-radius:99px;border:1px solid var(--line);
+  box-shadow:0 4px 12px rgba(0,0,0,.2);
+}
+body.kiosk .tv-health-ring{width:2.2rem;height:2.2rem;transform:rotate(-90deg);flex:none}
+body.kiosk .tv-health-ring circle{fill:none;stroke-width:3.5}
+body.kiosk .tv-health-ring .bg{stroke:var(--line-2)}
+body.kiosk .tv-health-ring .fg{
+  stroke:var(--ok);stroke-linecap:round;
+  transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1),stroke .4s;
+}
+body.kiosk .tv-health-text{display:flex;flex-direction:column;line-height:1.15}
+body.kiosk .tv-health-text b{
+  font-family:var(--d);font-weight:800;font-size:1rem;color:var(--text);font-variant-numeric:tabular-nums;
+}
+body.kiosk .tv-health-text span{
+  font-size:.6rem;text-transform:uppercase;color:var(--muted);font-weight:700;letter-spacing:.08em;
+}
+
+body.kiosk .tv-controls{display:flex;align-items:center;gap:.4rem}
+body.kiosk .tv-icon-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:.35rem;
+  height:2.35rem;padding:0 .8rem;border-radius:.7rem;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface) 65%,transparent);color:var(--muted);
+  font:inherit;font-size:.76rem;font-weight:700;letter-spacing:.02em;cursor:pointer;
+  transition:color .2s,border-color .2s,background .2s,transform .12s;
+}
+body.kiosk .tv-icon-btn:hover{
+  color:var(--text);border-color:var(--line-2);background:color-mix(in srgb,var(--accent) 8%,transparent);
+}
+body.kiosk .tv-icon-btn.on{
+  color:var(--accent-ink);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));
+  border-color:transparent;box-shadow:0 10px 22px -12px color-mix(in srgb,var(--accent) 85%,transparent);
+}
+body.kiosk .tv-icon-btn svg,body.kiosk .tv-icon-btn .ic{width:.95rem;height:.95rem;flex:none}
+body.kiosk .tv-exit:hover{
+  color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);
+  background:color-mix(in srgb,var(--bad) 10%,transparent);
+}
+
+body.kiosk .tv-clock{
+  display:grid;justify-items:end;gap:.05rem;padding-left:1rem;border-left:1px solid var(--line);min-width:0;margin-left:0;
+}
+body.kiosk .tv-clock time{
+  font-family:var(--d);font-size:1.5rem;font-weight:800;letter-spacing:.02em;
+  font-variant-numeric:tabular-nums;line-height:1;color:var(--text);
+}
+body.kiosk .tv-clock span{font-size:.66rem;color:var(--muted);text-transform:capitalize}
+
+/* toolbar */
+body.kiosk .tv-toolbar{
+  position:relative;z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:.8rem;padding:1rem clamp(1rem,2.5vw,2.5rem) 0;min-height:0;margin:0;
+  border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+  flex:none;
+}
+body.kiosk .tv-filters{display:flex;flex-wrap:wrap;gap:.45rem}
+body.kiosk .tv-filter{
+  display:inline-flex;align-items:center;gap:.4rem;
+  padding:.55rem 1rem;border-radius:99px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface) 60%,transparent);color:var(--muted);
+  font:inherit;font-size:.82rem;font-weight:700;letter-spacing:.02em;cursor:pointer;
+  transition:color .2s,background .2s,border-color .2s;
+}
+body.kiosk .tv-filter:hover{color:var(--text);border-color:var(--line-2)}
+body.kiosk .tv-filter .dot{width:.45rem;height:.45rem;box-shadow:none}
+body.kiosk .tv-filter.active{
+  color:var(--accent-ink);border-color:transparent;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent));
+  box-shadow:0 10px 24px -12px color-mix(in srgb,var(--accent) 90%,transparent);
+}
+body.kiosk .tv-sort{
+  display:inline-flex;align-items:center;gap:.5rem;padding:.35rem .5rem .35rem .9rem;height:2.7rem;
+  border-radius:99px;border:1px solid var(--line);
+  background:color-mix(in srgb,var(--surface) 60%,transparent);
+  font-size:.8rem;color:var(--muted);font-weight:700;
+}
+body.kiosk .tv-sort>svg{width:.9rem;height:.9rem;color:var(--faint);flex:none}
+body.kiosk .tv-sort select{
+  appearance:none;-webkit-appearance:none;background:transparent;border:none;color:var(--text);
+  font:inherit;font-weight:700;font-size:.82rem;outline:none;padding:.1rem 1.2rem .1rem 0;cursor:pointer;
+}
+body.kiosk .tv-sort select option{background:var(--surface);color:var(--text)}
+
+/* grid de dispositivos */
+body.kiosk .tv-grid-slot{
+  position:relative;z-index:1;
+  flex:1;min-height:0;overflow-y:auto;
+  padding:1rem clamp(1rem,2.5vw,2.5rem) 2rem;
+  scrollbar-width:thin;scrollbar-color:var(--line-2) transparent;
+}
+body.kiosk .tv-grid-slot #devPanel{
+  display:block!important;flex:none!important;min-height:0;padding:0!important;margin:0;
+  background:none!important;border:0!important;box-shadow:none!important;border-radius:0!important;
+}
+body.kiosk .tv-grid-slot #devPanel::before,
+body.kiosk .tv-grid-slot #devPanel::after{display:none!important}
+body.kiosk .tv-grid-slot #devPanel .dev-head,
+body.kiosk .tv-grid-slot #devPanel>.filters{display:none!important}
+body.kiosk .tv-grid-slot #devicesGrid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr));
+  grid-auto-rows:auto;gap:1rem;align-content:start;
+  min-height:0;overflow:visible;padding-right:0;flex:none;
+}
+
+/* estado vazio */
+body.kiosk .tv-empty{
+  position:relative;z-index:1;
+  display:grid;justify-items:center;gap:.4rem;padding:4.5rem 1rem;
+  text-align:center;color:var(--muted);flex:none;
+}
+body.kiosk .tv-empty[hidden]{display:none}
+body.kiosk .tv-empty svg{width:2.6rem;height:2.6rem;color:var(--faint);margin-bottom:.3rem}
+body.kiosk .tv-empty p{margin:0;font-size:1.05rem;font-weight:700;color:var(--text)}
+body.kiosk .tv-empty span{font-size:.85rem}
+
+body.kiosk .tv-health-slot{display:none!important}
+body.kiosk .tv-notification-stack{left:22px;right:auto;bottom:22px}
+body.kiosk .tv-shell :focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 85%,transparent);outline-offset:2px}
+
+@media (max-width:1024px){
+  body.kiosk .tv-topbar{flex-direction:column;align-items:flex-start}
+  body.kiosk .tv-topbar-right{width:100%;justify-content:space-between;margin-left:0;margin-top:.5rem}
+  body.kiosk .tv-clock{border-left:none;padding-left:0;justify-items:start}
+}
+@media (max-width:760px){
+  body.kiosk .tv-stats{display:none}
+  body.kiosk .tv-brand h1{white-space:normal;font-size:1rem}
+  body.kiosk .tv-topbar-right{flex-wrap:wrap;gap:.6rem}
+  body.kiosk .tv-toolbar{flex-direction:column;align-items:stretch}
+  body.kiosk .tv-sort{align-self:flex-end}
+  body.kiosk .tv-grid-slot #devicesGrid{grid-template-columns:repeat(auto-fill,minmax(15rem,1fr))}
+}
+@media (max-width:560px){
+  body.kiosk .tv-exit span{display:none}
+  body.kiosk .tv-icon-btn{padding:0 .6rem}
+  body.kiosk .tv-grid-slot{padding-left:.75rem;padding-right:.75rem}
 }

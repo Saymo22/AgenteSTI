@@ -4,6 +4,8 @@ const state = {
       kiosk: false,
       kioskPreviousView: 'overview',
       kioskFullscreen: false,
+      tvFilter: 'all',
+      tvSort: 'status',
       tvAlerts: [],
       search: '',
       statusFilter: 'all',
@@ -172,11 +174,21 @@ function init() {
       document.getElementById('btnRemap').addEventListener('click', remapNetwork);
       document.getElementById('btnTv').addEventListener('click', toggleKiosk);
       document.getElementById('exitTv').addEventListener('click', toggleKiosk);
+      document.getElementById('fsBtn')?.addEventListener('click', toggleTvFullscreen);
+      document.querySelectorAll('[data-tv-filter]').forEach(button => {
+        button.addEventListener('click', () => setTvFilter(button.dataset.tvFilter));
+      });
+      const tvSort = document.getElementById('tvSortSelect');
+      if (tvSort) tvSort.addEventListener('change', () => {
+        state.tvSort = tvSort.value || 'status';
+        renderDevices();
+      });
       document.getElementById('tvNotificationStack').addEventListener('click', event => {
         const button = event.target.closest('[data-tv-alert-close]');
         if (button) removeTvAlert(Number(button.dataset.tvAlertClose));
       });
       document.addEventListener('fullscreenchange', () => {
+        syncFullscreenButton();
         if (state.kiosk && state.kioskFullscreen && !document.fullscreenElement) setKioskMode(false);
       });
       document.getElementById('modalClose').addEventListener('click', closeModal);
@@ -275,6 +287,12 @@ function init() {
     function placeDevPanel(view) {
       const panel = el.devPanel;
       if (!panel) return;
+      if (state.kiosk) {
+        const tvSlot = document.getElementById('tvGridSlot');
+        if (tvSlot && panel.parentElement !== tvSlot) tvSlot.appendChild(panel);
+        panel.hidden = false;
+        return;
+      }
       const isSegment = ['116','117','118','119'].includes(view);
       if (view === 'overview') {
         const slot = document.getElementById('slot-overview');
@@ -625,6 +643,10 @@ function renderLogs() {
       setText('tvOnlineCount', summary.online || 0);
       setText('tvOfflineCount', summary.offline || 0);
       setText('tvLatencyCount', highLatency);
+      setText('statTotal', summary.total || state.devices.length || 0);
+      setText('statOnline', summary.online || 0);
+      setText('statWarning', highLatency);
+      setText('statOffline', summary.offline || 0);
       const totalDevices = Math.max(summary.total || state.devices.length || 0, 1);
       setText('tvPct', `${Math.round(((summary.online || 0) / totalDevices) * 100)}%`);
       updateHealth(summary, highLatency);
@@ -656,6 +678,16 @@ function renderLogs() {
         const circumference = 490;
         healthArc.style.strokeDasharray = String(circumference);
         healthArc.style.strokeDashoffset = String(circumference * (1 - onlinePct / 100));
+      }
+      const tvLatency = calcAvgLatency(state.devices);
+      const tvScore = Math.max(0, Math.min(100, Math.round((onlinePct * 0.8) + (tvLatency == null ? 0 : tvLatency < 30 ? 20 : tvLatency < 60 ? 10 : 0))));
+      setText('healthValue', `${tvScore}%`);
+      const tvRing = document.getElementById('healthRingFg');
+      if (tvRing) {
+        const circumference = 2 * Math.PI * 15;
+        tvRing.style.strokeDasharray = String(circumference);
+        tvRing.style.strokeDashoffset = String(circumference * (1 - tvScore / 100));
+        tvRing.style.stroke = tvScore >= 80 ? 'var(--ok)' : tvScore >= 50 ? 'var(--warn)' : 'var(--bad)';
       }
       const ring = el.healthCircle;
       if (ring) ring.classList.toggle('bad', onlinePct < 70);
@@ -770,6 +802,56 @@ function renderLogs() {
       return 0;
     }
 
+    function tvStatusRank(device) {
+      const status = getStatus(device).cls;
+      if (status === 'warning') return 0;
+      if (status === 'offline') return 1;
+      return 2;
+    }
+
+    function getTvDevices() {
+      const allowed = ['all', 'online', 'warning', 'offline'];
+      const filter = allowed.includes(state.tvFilter) ? state.tvFilter : 'all';
+      const devices = filter === 'all'
+        ? state.devices.slice()
+        : state.devices.filter(device => getStatus(device).cls === filter);
+      const metricValue = (device, key) => {
+        const metric = getDeviceMetrics(device).find(item => item.key === key);
+        return metric && metric.value != null ? Number(metric.value) : -1;
+      };
+      const nameOf = device => getDeviceIdentity(device).name;
+      const deptOf = device => String(device.organization?.department || '');
+      const byIp = (a, b) => String(a.ip || '').localeCompare(String(b.ip || ''), undefined, {numeric: true});
+      const byName = (a, b) => nameOf(a).localeCompare(nameOf(b), 'pt-BR', {numeric: true});
+      const sort = ['status', 'hostname', 'cpu', 'ram', 'disk', 'dept'].includes(state.tvSort) ? state.tvSort : 'status';
+      devices.sort((a, b) => {
+        if (sort === 'hostname') return byName(a, b) || byIp(a, b);
+        if (sort === 'dept') return deptOf(a).localeCompare(deptOf(b), 'pt-BR', {numeric: true}) || byName(a, b);
+        if (sort === 'cpu' || sort === 'ram' || sort === 'disk') {
+          return metricValue(b, sort) - metricValue(a, sort) || tvStatusRank(a) - tvStatusRank(b) || byName(a, b);
+        }
+        return tvStatusRank(a) - tvStatusRank(b) || byName(a, b) || byIp(a, b);
+      });
+      return devices;
+    }
+
+    function syncTvFilterButtons() {
+      const filter = ['all', 'online', 'warning', 'offline'].includes(state.tvFilter) ? state.tvFilter : 'all';
+      document.querySelectorAll('[data-tv-filter]').forEach(button => {
+        const active = button.dataset.tvFilter === filter;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+      });
+      const select = document.getElementById('tvSortSelect');
+      if (select) select.value = state.tvSort;
+    }
+
+    function setTvFilter(filter) {
+      state.tvFilter = ['all', 'online', 'warning', 'offline'].includes(filter) ? filter : 'all';
+      syncTvFilterButtons();
+      renderDevices();
+    }
+
     function getOSInfo(osString = '') {
       const os = String(osString);
       if (/windows/i.test(os)) return { cls: 'os-win', name: 'Windows', icon: icons.win };
@@ -810,36 +892,22 @@ function renderLogs() {
       return {...reported, detail: 'Sistema não identificado', source: 'unknown', label: 'Cadastre o sistema nos detalhes'};
     }
 
-    function createTvCard(device) {
-      const os = getDevicePlatform(device);
-      const status = getStatus(device);
-      const identity = getDeviceIdentity(device);
-      const stateCls = status.cls === 'warning' ? 'attention' : status.cls;
-      return `
-        <article class="tvc ${stateCls}" data-reference="${escapeHtml(deviceKey(device))}" tabindex="0" role="button" aria-label="Gerenciar ${escapeHtml(identity.name)}">
-          <div class="os ${os.cls}">${os.icon}</div>
-          <div class="tvm">
-            <b title="${escapeHtml(identity.name)}">${escapeHtml(identity.name)}</b>
-            <span class="tl2">${escapeHtml(device.ip || 'IP não informado')} · ${escapeHtml(os.name)}</span>
-          </div>
-          <div class="val">${escapeHtml(status.text)}<small>${escapeHtml(timeAgo(device.seconds_ago))}</small></div>
-        </article>
-      `;
-    }
-
     function renderDevices() {
-      const devices = getFilteredDevices();
-      document.getElementById('organizationResultCount').textContent = `${devices.length} de ${state.devices.length} dispositivos • indicadores gerais consideram toda a rede`;
+      const devices = state.kiosk ? getTvDevices() : getFilteredDevices();
+      const count = document.getElementById('organizationResultCount');
+      if (count) count.textContent = `${devices.length} de ${state.devices.length} dispositivos • indicadores gerais consideram toda a rede`;
+      const tvEmpty = document.getElementById('tvEmpty');
       if (!devices.length) {
-        el.devicesGrid.innerHTML = `<div class="empty-state">Nenhum dispositivo encontrado para esse filtro.</div>`;
+        el.devicesGrid.innerHTML = state.kiosk ? '' : `<div class="empty-state">Nenhum dispositivo encontrado para esse filtro.</div>`;
+        if (tvEmpty) tvEmpty.hidden = !state.kiosk;
         return;
       }
+      if (tvEmpty) tvEmpty.hidden = true;
       const groupBy = state.kiosk ? '' : state.groupBy;
-      const createCard = state.kiosk ? createTvCard : createDeviceCard;
       el.devicesGrid.innerHTML = groupDevices(devices, groupBy).map(group =>
-        `${groupBy ? `<h3 class="device-group-heading">${escapeHtml(group.label)}<span>${group.devices.length} máquinas</span></h3>` : ''}${group.devices.map(createCard).join('')}`
+        `${groupBy ? `<h3 class="device-group-heading">${escapeHtml(group.label)}<span>${group.devices.length} máquinas</span></h3>` : ''}${group.devices.map(createDeviceCard).join('')}`
       ).join('');
-      el.devicesGrid.querySelectorAll('.pc-card,.tvc').forEach(card => {
+      el.devicesGrid.querySelectorAll('.pc-card').forEach(card => {
         card.addEventListener('click', () => openModal(card.dataset.reference));
         card.addEventListener('keydown', event => {
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openModal(card.dataset.reference); }
@@ -1552,16 +1620,50 @@ function renderLogs() {
       document.body.classList.toggle('kiosk', enabled);
       document.getElementById('btnTv').setAttribute('aria-pressed', String(enabled));
       const health = document.getElementById('networkHealthPanel');
-      if (enabled) document.getElementById('tvHealthSlot').appendChild(health);
-      else {
+      if (enabled) {
+        state.tvFilter = 'all';
+        state.tvSort = 'status';
+        syncTvFilterButtons();
+        const tvSlot = document.getElementById('tvHealthSlot');
+        if (tvSlot) tvSlot.appendChild(health);
+      } else {
         clearTvAlerts();
         const home = document.getElementById('overviewSideStack');
-        home.insertBefore(health, home.firstChild);
+        if (home) home.insertBefore(health, home.firstChild);
       }
       switchView(enabled ? 'overview' : state.kioskPreviousView);
       updateClock();
       if (enabled) document.getElementById('exitTv').focus({preventScroll: true});
       else document.getElementById('btnTv').focus({preventScroll: true});
+    }
+
+    function syncFullscreenButton() {
+      const active = Boolean(document.fullscreenElement);
+      const button = document.getElementById('fsBtn');
+      if (!button) return;
+      button.classList.toggle('on', active);
+      button.setAttribute('aria-pressed', String(active));
+      button.setAttribute('aria-label', active ? 'Sair da tela cheia' : 'Tela cheia');
+      button.title = active ? 'Sair da tela cheia' : 'Tela cheia';
+    }
+
+    async function toggleTvFullscreen() {
+      try {
+        if (!document.fullscreenElement) {
+          const target = document.documentElement;
+          const request = target.requestFullscreen || target.webkitRequestFullscreen;
+          if (request) await request.call(target);
+        } else {
+          // Sair da tela cheia pelo botão mantém o Modo TV; sair pelo navegador (Esc) encerra o modo.
+          state.kioskFullscreen = false;
+          const exit = document.exitFullscreen || document.webkitExitFullscreen;
+          if (exit) await exit.call(document);
+        }
+      } catch (_) {
+        showToast('O navegador não permitiu a tela cheia.');
+      }
+      state.kioskFullscreen = state.kiosk && Boolean(document.fullscreenElement);
+      syncFullscreenButton();
     }
 
     async function toggleKiosk() {
@@ -1573,6 +1675,7 @@ function renderLogs() {
           state.kioskFullscreen = state.kiosk && Boolean(document.fullscreenElement);
         } else if (!enabled && document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen();
       } catch (_) { /* O layout TV também funciona quando o navegador não permite tela cheia. */ }
+      syncFullscreenButton();
       showToast(enabled ? 'Modo TV ativado.' : 'Modo TV desativado.');
       addEventLog('info', 'Modo TV', enabled ? 'Modo TV ativado.' : 'Modo TV desativado.', new Date());
     }
